@@ -1,0 +1,438 @@
+# ServerNow English (key = Korean source string, C# escapes)
+로그인 실패	Login failed
+15분 차단 (로그인 8번 실패)	Blocked for 15 min (8 failed logins)
+차단된 주소	Blocked address
+로컬 네트워크 밖	Outside the local network
+삭제 	Deleted 
+다운로드 	Download 
+업로드 	Upload 
+이동 	Move 
+복사 	Copy 
+접속 거부: 	Connection refused: 
+연결 끊김	Disconnected
+로그인	Login
+폴더 삭제 	Deleted folder 
+이름 변경 	Renamed 
+이어 올리기 	Resumed upload 
+한눈에	Overview
+사용자	Users
+접속	Connections
+활동	Activity
+열기	Open
+끝내기 (서버 멈춤)	Exit (stop servers)
+꺼짐	Off
+접속 {0}개	{0} connections
+알림 영역에서 서버를 계속 실행합니다. 끝내려면 아이콘을 오른쪽 클릭하세요.	The servers keep running in the notification area. Right-click the icon to exit.
+연결된 네트워크({0})가 '공용'이라 다른 기기에서 이 PC 가 막혀 있습니다.	The connected network ({0}) is 'Public', so other devices can't reach this PC.
+개인 네트워크로 바꾸기	Switch to Private network
+이 PC 의 폴더를 같은 네트워크의 다른 기기(PC · 휴대폰 · NAS 앱)에서 쓰게 합니다.	Lets other devices on the same network (PCs, phones, NAS apps) use folders on this PC.
+시작하기	Get started
+사용자를 만들고 공유할 폴더를 고르세요. 다른 기기에서 그 이름 · 비밀번호로 접속합니다.	Create a user and choose folders to share. Other devices sign in with that name and password.
+사용자 만들기…	Create user…
+서버	Server
+켜 둔 것만 이 PC 에서 연결을 기다립니다	Only the ones turned on accept connections on this PC
+켜기	On
+관리…	Manage…
+접속 방법	How to connect
+이 PC: {0} ({1})	This PC: {0} ({1})
+최근 활동	Recent activity
+모두 보기	View all
+실행 중 · 포트 {0}	Running · port {0}
+시작 못 함	Couldn't start
+자동으로 찾음	Found automatically
+복사	Copy
+사용자 이름 · 비밀번호는 '사용자' 에서 만든 것 ({0})	User name and password are the ones created under 'Users' ({0})
+아직 없습니다.	Nothing yet.
+사용자 추가…	Add user…
+편집…	Edit…
+비밀번호 바꾸기…	Change password…
+켜기 · 끄기	Enable · Disable
+지우기	Delete
+이름	Name
+상태	Status
+폴더	Folder
+마지막 로그인	Last login
+켜짐	On
+(폴더 없음)	(no folders)
+(읽기 전용)	(read-only)
+사용자를 고르세요.	Select a user.
+{0} 의 새 비밀번호	New password for {0}
+비밀번호는 4자 이상이어야 합니다.	The password must be at least 4 characters.
+한 번 더 입력하세요	Enter it once more
+비밀번호가 서로 다릅니다.	The passwords don't match.
+{0} 의 비밀번호를 바꿨습니다.	Changed the password for {0}.
+사용자 추가	Add user
+{0} 편집	Edit {0}
+만들기	Create
+저장	Save
+이름 (영문 · 숫자)	Name (letters · digits)
+비밀번호	Password
+새 비밀번호 (바꾸지 않으려면 비워 두기)	New password (leave empty to keep)
+비밀번호 확인	Confirm password
+보이는 폴더	Visible folders
+권한	Access
+읽기 · 쓰기	Read · Write
+읽기 전용	Read-only
+폴더 추가…	Add folder…
+읽기 · 쓰기 바꾸기	Toggle read · write
+이름…	Name…
+빼기	Remove
+이 사용자에게 보일 폴더	Folder this user will see
+공유	Share
+다른 기기에 보일 폴더 이름	Folder name shown to other devices
+쓸 수 없는 이름입니다.	That name can't be used.
+폴더가 하나면 그 폴더가 맨 위(/)로, 여럿이면 맨 위에 폴더 이름들이 보입니다.	With one folder it becomes the top (/); with several, their names appear at the top.
+이름은 영문 · 숫자 · . _ - 로 1~32자입니다.	Names are 1–32 characters of letters, digits, . _ -
+이미 있는 사용자: {0}	User already exists: {0}
+보이는 폴더를 하나 이상 추가하세요.	Add at least one visible folder.
+지금 연결된 기기와 주고받은 양	Devices connected now and data transferred
+연결 끊기	Disconnect
+프로토콜	Protocol
+주소	Address
+접속한 지	Connected for
+올림	Uploaded
+내려받음	Downloaded
+마지막 작업	Last action
+연결된 기기가 없습니다.	No devices connected.
+끊을 연결을 고르세요.	Select a connection to drop.
+{0}초	{0}s
+{0}분	{0} min
+{0}시간 {1}분	{0} h {1} min
+로그인 · 올림 · 내려받기 · 지우기 · 차단 (최근 500개, 전체는 기록 파일)	Logins, uploads, downloads, deletions, blocks (latest 500; full history in the log file)
+기록 파일 열기	Open log file
+기록이 없습니다.	No records.
+시각	Time
+내용	Details
+실패	Failed
+차단	Blocked
+거부	Refused
+불러오는 중…	Loading…
+네트워크가 '공용' 입니다	The network is 'Public'
+공유한 폴더	Shared folders
+다른 PC 에서: 탐색기 주소창에 {0}	From another PC: type {0} in the Explorer address bar
+공유한 폴더가 없습니다.	No shared folders.
+공유 끝내기	Stop sharing
+{0} 공유를 끝낼까요? 폴더와 파일은 그대로 남습니다.	Stop sharing {0}? The folder and its files stay as they are.
+폴더 공유하기	Share a folder
+찾아보기…	Browse…
+공유할 폴더	Folder to share
+나만 ({0})	Only me ({0})
+쓰기 허용 (파일 올리기 · 지우기)	Allow writing (upload · delete files)
+폴더를 고르세요.	Choose a folder.
+공유 이름을 넣으세요.	Enter a share name.
+관리자 권한이 필요합니다.	Administrator rights are required.
+공유하는 중	Sharing
+공유했습니다: {0}	Shared: {0}
+공유 이름	Share name
+접속할 수 있는 계정	Who can access
+포트	Ports
+바꾸면 그 서버만 다시 시작합니다	Changing one restarts only that server
+FTP 패시브 포트 범위	FTP passive ports
+포트가 서로 겹칩니다.	Ports overlap.
+패시브 포트 범위가 잘못됐습니다.	Invalid passive port range.
+적용했습니다.	Applied.
+보안	Security
+같은 네트워크(LAN · VPN)에서만 접속 허용	Allow connections only from the same network (LAN · VPN)
+FTP 는 암호화(FTPS) 연결만 받기	FTP: accept encrypted (FTPS) connections only
+WebDAV 를 HTTPS 로 (자체 서명 인증서)	WebDAV over HTTPS (self-signed certificate)
+처음 접속할 때 클라이언트가 보여 주는 지문과 같은지 확인하세요.	Check that it matches the fingerprint the client shows on first connect.
+실행	Startup
+창을 닫아도 알림 영역에서 서버 계속 실행	Keep servers running in the notification area when the window is closed
+다운로드 /Photos/2026/Jeju/IMG_2041.HEIC (3.2 MB)	Download /Photos/2026/Jeju/IMG_2041.HEIC (3.2 MB)
+다운로드 /Movies/Trip.mp4 (2.1 GB)	Download /Movies/Trip.mp4 (2.1 GB)
+포트 	Port 
+ 을(를) 다른 프로그램이 사용 중	 is used by another program
+ 사용 권한 없음 (관리자 권한 또는 예약된 포트)	 not permitted (needs admin rights or the port is reserved)
+로그인 (	Login (
+파일 서버 (SFTP · SCP · FTP · WebDAV · SMB)	File server (SFTP, SCP, FTP, WebDAV, SMB)
+알 수 없는 명령: {0}	Unknown command: {0}
+사용법	Usage
+명령	command
+옵션	Options
+설정대로 서버를 켜고 이 창에서 실행 (Ctrl+C 로 끝)	Start the configured servers in this window (Ctrl+C to stop)
+프로토콜 · 포트 · 사용자 · 주소	Protocols, ports, users, addresses
+사용자 목록	List users
+사용자에게 폴더 공유	Share a folder with a user
+로그온할 때 알림 영역에서 자동 실행 (관리자)	Start in the notification area at logon (admin)
+SSH 호스트 키 · TLS 인증서 지문	SSH host key and TLS certificate fingerprints
+공통 옵션	Common options
+사용자가 없습니다. 먼저 'ServerNow user add <이름> --path <폴더>' 로 만드세요.	No users. Create one first with 'ServerNow user add <name> --path <folder>'.
+켜진 서버가 없습니다.	No servers are on.
+로컬 네트워크만	Local network only
+자동 실행	Autostart
+없음	None
+사용자가 없습니다.	No users.
+사용자 이름을 주세요.	Give a user name.
+사용자 이름은 영문 · 숫자 · . _ - 로 1~32자	User names are 1–32 characters of letters, digits, . _ -
+폴더가 없습니다: {0}	Folder not found: {0}
+사용자를 만들었습니다: {0}	Created user: {0}
+없는 사용자: {0}	No such user: {0}
+사용자 {0} 을(를) 지울까요?	Delete user {0}?
+지웠습니다.	Deleted.
+비밀번호를 바꿨습니다.	Password changed.
+이미 있는 이름: {0}	Name already exists: {0}
+{0} 에게 {1} 을(를) 공유했습니다.	Shared {1} with {0}.
+없는 이름: {0}	No such name: {0}
+포트는 1~65535	Ports are 1–65535
+알 수 없는 설정: {0}	Unknown setting: {0}
+공유를 끝냈습니다.	Stopped sharing.
+scp: 줄이 너무 김	scp: line too long
+시작 (포트 	Started (port 
+시작 실패: 	Start failed: 
+ 오류: 	 error: 
+공유 이름에 쓸 수 없는 문자가 있습니다.	The share name has invalid characters.
+폴더가 없습니다.	The folder doesn't exist.
+파일 및 프린터 공유	File and Printer Sharing
+위치	Location
+WebDAV 폴더를 찾을 수 없습니다 (주소의 경로를 확인하세요).	WebDAV folder not found (check the path in the address).
+로그인 실패: 사용자 이름 또는 비밀번호가 틀렸습니다.	Login failed: wrong user name or password.
+권한이 없습니다.	Permission denied.
+파일이나 폴더가 없습니다.	No such file or folder.
+서버 저장 공간이 부족합니다.	The server is out of space.
+서버가 이어받기를 지원하지 않습니다.	The server doesn't support resuming.
+WebDAV 는 이어 올리기를 지원하지 않습니다.	WebDAV can't resume uploads.
+서버가 FTPS(TLS)를 지원하지 않습니다.	The server doesn't support FTPS (TLS).
+서버가 연결을 끊었습니다.	The server closed the connection.
+파일이나 폴더가 없거나 권한이 없습니다.	No such file or folder, or permission denied.
+파일	Files
+사이트	Sites
+네트워크에서 찾기	Find on network
+아직 전송 중입니다. 멈추고 끝낼까요?	Transfers are still running. Stop them and exit?
+끝내기	Exit
+그래도 연결	Connect anyway
+경고	Warning
+믿고 연결	Trust and connect
+서버 확인	Verify server
+모두 적용	Apply to all
+덮어쓰기	Overwrite
+이어서	Resume
+건너뛰기	Skip
+새 이름으로	Keep both
+이미 있는 파일	File already exists
+남은 파일에도 모두 적용	Apply to all remaining files
+전송 중인 작업을 멈추고 다른 서버로 연결할까요?	Stop the running transfers and connect to another server?
+연결	Connect
+{0} 에 연결하는 중…	Connecting to {0}…
+다시 입력할까요?	Enter it again?
+다시 입력	Re-enter
+연결 실패	Connection failed
+사용자 이름	User name
+새 폴더	New folder
+크기	Size
+수정한 날짜	Modified
+사이트 ▾	Sites ▾
+끊기	Disconnect
+연결 중…	Connecting…
+{0} 에 연결됨 ({1})	Connected to {0} ({1})
+전송 중인 작업을 멈추고 연결을 끊을까요?	Stop the running transfers and disconnect?
+서버 주소를 입력하세요.	Enter a server address.
+사이트 관리…	Manage sites…
+네트워크에서 ServerNow 찾기…	Find ServerNow on the network…
+지금 연결을 사이트로 저장…	Save this connection as a site…
+사이트 '{0}' 을(를) 저장했습니다.	Saved site '{0}'.
+내 PC	This PC
+올리기 →	Upload →
+← 받기	← Download
+남음	free
+{0}개 항목	{0} items
+새 폴더 이름	New folder name
+먼저 서버에 연결하세요.	Connect to a server first.
+올릴 파일이나 폴더를 고르세요.	Select files or folders to upload.
+{0} 을(를) 휴지통으로 보낼까요?	Move {0} to the Recycle Bin?
+{0}개 항목을 휴지통으로 보낼까요?	Move {0} items to the Recycle Bin?
+휴지통으로	Move to Recycle Bin
+새 이름	New name
+올리기	Upload
+탐색기에서 보기	Show in Explorer
+이름 바꾸기	Rename
+연결되지 않음 — 위에 주소를 넣거나 '사이트 ▾' 에서 고르세요.	Not connected — enter an address above or pick one from 'Sites ▾'.
+받을 파일이나 폴더를 고르세요.	Select files or folders to download.
+서버에서 {0} 을(를) 지울까요?	Delete {0} on the server?
+서버에서 {0}개 항목을 지울까요?	Delete {0} items on the server?
+폴더는 안의 모든 파일까지 지워집니다.	Folders are deleted with everything inside.
+되돌릴 수 없습니다.	This can't be undone.
+받기	Download
+경로 복사	Copy path
+왼쪽(내 PC)에서 받을 폴더를 먼저 여세요.	First open the destination folder on the left (This PC).
+연결이 끊겼습니다	Disconnected
+전송	Transfers
+다시 시도	Retry
+끝난 것 지우기	Clear finished
+모두 멈추기	Stop all
+방향	Direction
+진행	Progress
+속도	Speed
+기다리는 중	Waiting
+폴더 읽는 중	Reading folder
+{0} 남음	{0} left
+전송 중	Transferring
+완료	Done
+건너뜀 (이미 있음)	Skipped (exists)
+취소함	Canceled
+↑ 올림	↑ Up
+↓ 받음	↓ Down
+파일을 양쪽 목록 사이로 끌어다 놓거나 '올리기 →' · '← 받기' 를 누르세요.	Drag files between the two lists, or press 'Upload →' / '← Download'.
+진행 {0} · 대기 {1} · 실패 {2}	Active {0} · Queued {1} · Failed {2}
+오류 복사	Copy error
+{0}분 {1}초	{0} min {1}s
+추가…	Add…
+복제	Duplicate
+저장됨	Saved
+사이트를 고르세요.	Select a site.
+사이트 '{0}' 을(를) 지울까요?	Delete site '{0}'?
+주소 복사	Copy address
+사이트 추가	Add site
+(저장됨 — 바꾸려면 입력)	(saved — type to change)
+비밀번호 저장	Save password
+SMB 는 포트를 쓰지 않습니다	SMB doesn't use a port
+0 = 기본 ({0})	0 = default ({0})
+서버 주소	Server address
+사용자 · 비밀번호	User · Password
+처음 열 내 PC 폴더	Local folder to open first
+동시 전송 수 (ServerNow 는 큰 파일을 이만큼 나눠서 보냄)	Simultaneous transfers (ServerNow splits large files into this many parts)
+이름을 입력하세요.	Enter a name.
+찾는 중…	Searching…
+다시 찾기	Search again
+{0}대 찾음	Found {0}
+찾은 서버가 없습니다	No servers found
+사이트로 저장…	Save as site…
+동시 전송 수	Simultaneous transfers
+빠른 연결 · 찾은 서버에 씀 (사이트는 사이트마다)	Used for quick connect and found servers (sites have their own)
+매번 묻기	Ask every time
+이어서 받기 · 올리기	Resume
+더 새 것만	Only if newer
+같은 이름이 있을 때	When the name already exists
+내 PC 의 숨김 · 시스템 파일 보기	Show hidden and system files on this PC
+기억한 서버	Remembered servers
+처음 연결할 때 확인한 서버 키 · 인증서입니다. 서버를 다시 설치해 키가 바뀌었다면 여기서 지우세요.	Server keys and certificates confirmed on first connect. If a server was reinstalled and its key changed, remove it here.
+지문	Fingerprint
+보안 연결에 실패했습니다.	The secure connection failed.
+서버 인증서를 신뢰하지 않아 연결을 멈췄습니다.	Stopped because the server certificate isn't trusted.
+연결이 끊겼습니다.	The connection was lost.
+권한이 없습니다 (읽기 전용).	Permission denied (read-only).
+같은 이름이 이미 있습니다.	That name already exists.
+폴더가 비어 있지 않습니다.	The folder isn't empty.
+올리는 중에 원본 파일이 바뀌었습니다.	The source file changed during upload.
+파일 전송 (SFTP · FTP · WebDAV · SMB · ServerNow 고속 연결)	File transfer (SFTP, FTP, WebDAV, SMB, fast ServerNow link)
+주소 또는 사이트 이름	address or site name
+원격 폴더 목록	List a remote folder
+받기 (폴더는 통째로)	Download (folders recursively)
+올리기 (폴더는 통째로)	Upload (folders recursively)
+같은 네트워크의 ServerNow 찾기	Find ServerNow on the same network
+기억한 서버 키 · 인증서	Remembered server keys and certificates
+사이트 이름	site name
+또는 환경 변수	or environment variable
+처음 보는 서버 키를 묻지 않고 받아들임	accept new server keys without asking
+경고: {0} 의 서버 키가 바뀌었습니다! 중간에서 누군가 가로채고 있을 수도 있습니다.	WARNING: the server key of {0} has changed! Someone may be intercepting the connection.
+그래도 계속하려면 'yes' 를 입력하세요	Type 'yes' to continue anyway
+처음 연결하는 서버입니다: {0}	First connection to this server: {0}
+확인하려면 -y 를 붙여 다시 실행하세요.	Run again with -y to accept it.
+이 서버를 믿고 기억할까요?	Trust and remember this server?
+주소나 사이트 이름을 주세요.	Give an address or site name.
+{0} 의 비밀번호	Password for {0}
+완료 {0}개 · 건너뜀 {1}개 · 실패 {2}개 — {3} ({4}/s)	{0} done · {1} skipped · {2} failed — {3} ({4}/s)
+받을 원격 경로를 주세요.	Give the remote path to download.
+없음: {0}	Not found: {0}
+올릴 파일이나 폴더를 주세요.	Give files or folders to upload.
+원격 폴더가 없습니다: {0}	Remote folder not found: {0}
+폴더 {0} 와 안의 모든 것을 지울까요?	Delete folder {0} and everything in it?
+지움: {0}	Deleted: {0}
+만듦: {0}	Created: {0}
+원래 경로와 새 경로를 주세요.	Give the old and new paths.
+저장한 사이트가 없습니다.	No saved sites.
+이름과 주소를 주세요.	Give a name and an address.
+저장함: {0} → {1}	Saved: {0} → {1}
+그런 사이트가 없습니다.	No such site.
+기억한 서버가 없습니다.	No remembered servers.
+그런 항목이 없습니다.	No such entry.
+FTPS (명시적)	FTPS (explicit)
+FTPS (암묵적)	FTPS (implicit)
+지원하지 않는 주소 형식: {0}	Unsupported address type: {0}
+서버가 연결을 거부했습니다 (서버가 꺼져 있거나 포트가 다름).	The server refused the connection (it's off or the port is wrong).
+응답이 없습니다 (주소 · 방화벽을 확인하세요).	No response (check the address and firewall).
+서버 이름을 찾을 수 없습니다.	Server name not found.
+네트워크에 닿을 수 없습니다.	The network is unreachable.
+SSH 키 교환 실패 (서버 키를 받아들이지 않았거나 지원하지 않는 서버)	SSH key exchange failed (server key not accepted, or unsupported server)
+서버 응답 시간 초과	The server timed out
+서버가 허용하는 방식: {0}	Methods the server allows: {0}
+서버가 채널을 열어 주지 않았습니다.	The server refused to open a channel.
+서버에서 SFTP 를 쓸 수 없습니다.	SFTP isn't available on the server.
+공유 폴더를 찾을 수 없습니다 (서버 이름 · 공유 이름을 확인하세요).	Shared folder not found (check the server and share names).
+같은 이름의 파일이 있어 폴더를 만들 수 없습니다.	Can't create the folder: a file with the same name exists.
+같은 이름의 폴더가 있습니다.	A folder with the same name exists.
+채널이 닫힘	Channel closed
+잘못된 X25519 공개 키	Invalid X25519 public key
+잘못된 ML-KEM 공개 키 길이	Invalid ML-KEM public key length
+잘못된 ML-KEM 공개 키	Invalid ML-KEM public key
+잘못된 ML-KEM 암호문	Invalid ML-KEM ciphertext
+SSH 클라이언트가 아닙니다	Not an SSH client
+지원하지 않는 SSH 버전: 	Unsupported SSH version: 
+연결이 끊어짐	Connection lost
+버전 줄이 너무 김	Version line too long
+연결이 닫힘	Connection closed
+보내기 실패	Send failed
+잘못된 패킷 길이	Invalid packet length
+MAC 불일치 (데이터 변조 또는 손상)	MAC mismatch (data tampered or corrupted)
+잘못된 패딩	Invalid padding
+예상치 못한 KEXDH_INIT	Unexpected KEXDH_INIT
+예상치 못한 KEXDH_REPLY	Unexpected KEXDH_REPLY
+strict-kex 위반	strict-kex violation
+키 교환 중 예상치 못한 메시지 	Unexpected message during key exchange 
+예상치 못한 전송 계층 메시지 	Unexpected transport message 
+중복 KEXINIT	Duplicate KEXINIT
+strict-kex: 첫 패킷이 KEXINIT 가 아님	strict-kex: first packet is not KEXINIT
+공통 키 교환 알고리즘 없음 (상대: 	No common key exchange algorithm (peer: 
+공통 호스트 키 알고리즘 없음 (상대: 	No common host key algorithm (peer: 
+공통 암호 알고리즘 없음	No common cipher
+공통 MAC 알고리즘 없음	No common MAC algorithm
+압축 협상 실패	Compression negotiation failed
+잘못된 ML-KEM 공개 값	Invalid ML-KEM public value
+잘못된 ML-KEM 응답	Invalid ML-KEM reply
+KEXINIT 전 KEXDH_INIT	KEXDH_INIT before KEXINIT
+잘못된 DH 값	Invalid DH value
+잘못된 공유 비밀	Invalid shared secret
+KEXINIT 전 KEXDH_REPLY	KEXDH_REPLY before KEXINIT
+서버 서명이 올바르지 않음	Invalid server signature
+재키 중 서버 키가 바뀜	Server key changed during rekey
+서버 키를 신뢰하지 않음	Server key not trusted
+예상치 못한 NEWKEYS	Unexpected NEWKEYS
+잘못된 패킷 (길이)	Invalid packet (length)
+잘못된 문자열 길이	Invalid string length
+Windows 공유	Windows sharing
+Windows OpenSSH 서버(sshd)가 {0}번 포트를 쓰고 있어 SFTP 를 켜지 못했습니다. 설정에서 SFTP 포트를 바꾸세요 (예: 2222).	The Windows OpenSSH server (sshd) is using port {0}, so SFTP couldn't start. Change the SFTP port in Settings (e.g. 2222).
+Windows 공유 (SMB)	Windows sharing (SMB)
+Windows 계정으로 접속 · Windows 가 처리	Sign in with a Windows account · handled by Windows
+SFTP · SCP · FTP · WebDAV · ClientNow 에 같은 사용자로 접속합니다. 사용자마다 보이는 폴더와 쓰기 권한을 정합니다.	The same users sign in to SFTP, SCP, FTP, WebDAV and ClientNow. Each user has its own visible folders and write access.
+사용자 {0} 을(를) 지울까요?\n\n공유 폴더 안의 파일은 그대로 둡니다.	Delete user {0}?\n\nFiles in the shared folders are kept.
+{0} 은(는) Windows · 프로그램 폴더입니다. 정말 공유할까요?	{0} is a Windows or program folder. Share it anyway?
+{0}\n\n이 폴더에 파일을 올리고 지우는 것도 허용할까요?	{0}\n\nAlso allow uploading and deleting files in this folder?
+접속 {0}개 · 같은 기기가 여러 연결을 쓰기도 합니다 (ClientNow · WebDAV)	{0} connections · one device may use several (ClientNow · WebDAV)
+Windows 탐색기 · macOS Finder · 휴대폰 파일 앱이 '네트워크 드라이브' 로 여는 방식. Windows 계정으로 접속합니다.	How Windows Explorer, macOS Finder and phone file apps open 'network drives'. Sign in with a Windows account.
+{0} — 공용 네트워크에서는 Windows 가 공유 폴더와 PC 찾기를 막습니다.	{0} — on Public networks Windows blocks shared folders and PC discovery.
+모든 사람 (Everyone)	Everyone
+'나만' 은 다른 기기에서 이 PC 의 Windows 계정 이름 · 비밀번호로 접속합니다. 폴더 자체의 Windows 권한(NTFS)도 함께 적용됩니다. Microsoft 계정이면 그 메일 주소 · 비밀번호를 씁니다.	'Only me' means other devices sign in with this PC's Windows account name and password. The folder's own Windows (NTFS) permissions also apply. For a Microsoft account, use its email address and password.
+로그인을 10분 안에 8번 틀린 주소는 15분 동안 막습니다. 인터넷에 열려면 '같은 네트워크에서만' 을 끄고 공유기에서 포트를 열어야 합니다 — SFTP 또는 ClientNow 만 여는 것을 권합니다 (FTP · HTTP WebDAV 는 암호화되지 않음).	Addresses with 8 failed logins in 10 minutes are blocked for 15 minutes. To open to the internet, turn off 'same network only' and forward ports on your router — opening only SFTP or ClientNow is recommended (FTP and HTTP WebDAV aren't encrypted).
+Windows 에 로그온하면 알림 영역에서 자동으로 시작	Start automatically in the notification area at Windows logon
+같은 네트워크의 ClientNow 가 이 서버를 찾을 수 있게	Let ClientNow on the same network find this server
+서버 이름 (ClientNow 에 보임)	Server name (shown in ClientNow)
+로그인 (OpenSSH_9.5)	Login (OpenSSH_9.5)
+로그인 (ClientNow 1.0.0)	Login (ClientNow 1.0.0)
+업로드 /Work/render-final.mov (1.2 GB)	Upload /Work/render-final.mov (1.2 GB)
+업로드 /Photos/2026/Jeju/notes.txt (4 KB)	Upload /Photos/2026/Jeju/notes.txt (4 KB)
+Windows 파일 공유 (관리자)	Windows file sharing (admin)
+on 또는 off 를 주세요.	Give on or off.
+{0} 의 서버 키(인증서)가 전에 기억한 것과 다릅니다!\n\n서버를 다시 설치했다면 정상이지만, 누군가 중간에서 가로채는 것일 수도 있습니다.\n\n새 지문:\n{1}	The server key (certificate) of {0} differs from the one remembered!\n\nThat's normal if the server was reinstalled, but someone may also be intercepting the connection.\n\nNew fingerprint:\n{1}
+처음 연결하는 서버입니다: {0}\n\n지문:\n{1}\n\nServerNow 라면 서버의 설정 › 보안에서 같은 지문인지 확인할 수 있습니다. 이 서버를 믿고 기억할까요?	First connection to this server: {0}\n\nFingerprint:\n{1}\n\nFor ServerNow, compare it under the server's Settings › Security. Trust and remember this server?
+{0} 이(가) 이미 있습니다.\n\n새 것: {1}\n있는 것: {2}	{0} already exists.\n\nNew: {1}\nExisting: {2}
+비밀번호 저장 (이 PC 의 Windows 계정으로 암호화)	Save password (encrypted with this PC's Windows account)
+주소 (예: sftp://192.168.0.10, \\\\nas\\share)	Address (e.g. sftp://192.168.0.10, \\\\nas\\share)
+자주 쓰는 서버를 저장해 두고 한 번에 연결합니다. 비밀번호는 이 PC 의 Windows 계정으로 암호화해 저장합니다.	Save servers you use often and connect in one click. Passwords are encrypted with this PC's Windows account.
+처음 열 원격 폴더 (SMB 는 공유 이름\\폴더, WebDAV 는 주소의 경로)	Remote folder to open first (SMB: share\\folder, WebDAV: path of the URL)
+같은 네트워크에서 켜져 있는 ServerNow 를 찾습니다. ClientNow 연결은 큰 파일을 여러 연결로 나눠 보내 가장 빠릅니다.	Finds ServerNow running on the same network. The ClientNow link splits large files across several connections, so it's the fastest.
+• 다른 PC 에서 ServerNow 가 켜져 있는지, 설정 › 실행에서 '네트워크에서 찾기' 가 켜져 있는지 확인하세요.\n• 두 PC 가 같은 공유기(네트워크)에 있어야 합니다. 회사 · 학교 망은 찾기를 막기도 합니다.\n• 그래도 안 보이면 '파일' 에서 주소(예: 192.168.0.10)를 직접 넣어 연결하세요.	• Check that ServerNow is running on the other PC and that 'Find on network' is on under Settings › Startup.\n• Both PCs must be on the same router (network). Company and school networks may block discovery.\n• If it still doesn't show, enter the address (e.g. 192.168.0.10) under 'Files' to connect directly.
+ClientNow 로 연결 (가장 빠름)	Connect with ClientNow (fastest)
+확인할 수 없어 연결을 멈춥니다. 맞다면 'ClientNow trust del' 로 지운 뒤 다시 하세요.	Can't confirm, so the connection stops. If it's expected, remove it with 'ClientNow trust del' and try again.
+이미 있음: {0} — [o]덮어쓰기 [r]이어서 [s]건너뛰기 [n]새 이름 (대문자 = 모두): 	Exists: {0} — [o]verwrite [r]esume [s]kip [n]ew name (uppercase = all): 
+찾은 ServerNow 가 없습니다 (서버의 \"네트워크에서 찾기\" 설정 · 방화벽을 확인하세요).	No ServerNow found (check the server's \"Find on network\" setting and the firewall).
+SMB (Windows 공유)	SMB (Windows share)
+클라이언트 목록 순서	Client list order

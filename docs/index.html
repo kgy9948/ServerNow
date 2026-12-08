@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ServerNow — File server for your PC</title>
+<meta name="description" content="이 PC 의 폴더를 SFTP · SCP · FTP(S) · WebDAV · SMB 로 내주는 파일 서버 / Share folders on this PC over SFTP, SCP, FTP(S), WebDAV and SMB">
+<meta name="theme-color" content="#6F83B8">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<!--KIT:BOOT--><script>/* theme + language before first paint */(()=>{const d=document.documentElement,g=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const th=g('kgy.theme')||'auto',lg=g('kgy.lang')||'auto',q=new URLSearchParams(location.search).get('lang');
+d.dataset.themePref=th;d.dataset.theme=(th==='dark'||(th==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))?'dark':'light';
+d.lang=(q==='ko'||q==='en')?q:lg!=='auto'?lg:((navigator.languages||[navigator.language||'']).some(l=>/^ko/i.test(l))?'ko':'en');})();</script><!--/KIT:BOOT-->
+<!--INTRO:HEAD--><script>/* intro: once per visit to this site; ?intro plays it again, a #section link skips it */(()=>{const d=document.documentElement,q=new URLSearchParams(location.search);let s=false;try{s=sessionStorage.getItem('kgyIntro.ServerNow')==='1'}catch(e){}if(q.has('intro'))s=false;else if(location.hash)s=true;d.classList.add(s?'kin-seen':'kin-on');})();</script><style>
+/* ── intro: plays before the page on each visit to this site ── */
+html.kin-on,html.kin-on body{overflow:hidden}
+html.kin-seen #kin{display:none}
+#kin{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;overflow:hidden;cursor:pointer;background:var(--kin-bg);color:var(--kin-tx);-webkit-tap-highlight-color:transparent}
+#kin.out{animation:kinOut .7s cubic-bezier(.7,0,.2,1) forwards;pointer-events:none}
+@keyframes kinOut{to{opacity:0;transform:scale(1.04);filter:blur(6px)}}
+#kin .kin-stage{position:relative;z-index:1;text-align:center;padding:0 16px;width:100%}
+#kin .kin-sub{margin-top:12px;color:var(--kin-tx2);font-size:clamp(13px,2vw,16px);line-height:1.5;animation:kinUp .6s 2.4s both}
+#kin .kin-bar{width:min(300px,64vw);height:3px;margin:24px auto 0;border-radius:3px;background:var(--kin-line);overflow:hidden}
+#kin .kin-bar i{display:block;height:100%;background:var(--kin-c);transform-origin:left;animation:kinBar var(--kin-ms,3300ms) linear both}
+#kin .kin-sk{position:absolute;right:20px;bottom:20px;z-index:2;cursor:pointer;font:500 13px/1 var(--kin-font,inherit);padding:9px 14px;border-radius:99px;border:1px solid var(--kin-line);background:transparent;color:var(--kin-tx2)}
+#kin .kin-sk:hover{color:var(--kin-tx)}
+@keyframes kinBar{from{transform:scaleX(0)}}
+@keyframes kinUp{from{opacity:0;transform:translateY(10px)}}
+@keyframes kinFade{from{opacity:0}}
+@keyframes kinPop{from{opacity:0;transform:scale(.92)}}
+@keyframes kinFlash{0%{opacity:0}15%{opacity:.8}100%{opacity:0}}
+
+/* ServerNow intro */
+#kin{--kin-bg:radial-gradient(900px 560px at 50% 34%,color-mix(in srgb,var(--c) 20%,transparent),transparent 70%),var(--bg);--kin-tx:var(--tx);--kin-tx2:var(--tx2);--kin-line:var(--line2);--kin-c:var(--c)}
+#kin .kin-word{display:flex;align-items:center;justify-content:center;gap:.22em;margin-top:clamp(18px,3.5vh,30px);font:800 clamp(36px,8.5vw,62px)/1 Pretendard,"Pretendard Variable","Malgun Gothic",sans-serif;letter-spacing:-.045em;animation:kinWord .6s 2.0s cubic-bezier(.2,.8,.2,1) both}
+#kin .kin-word img{width:.9em;height:.9em}
+@keyframes kinWord{from{opacity:0;transform:translateY(16px) scale(.96)}}
+#kin .si-wrap{position:relative;width:220px;height:200px;margin:0 auto}
+#kin .si-box{position:absolute;left:50%;top:50%;width:76px;height:96px;margin:-48px 0 0 -38px;border-radius:14px;background:linear-gradient(160deg,#8FA1D2,#4E62A0);display:flex;flex-direction:column;gap:7px;padding:12px 10px;animation:siB .55s .1s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes siB{from{transform:scale(.4);opacity:0}}
+#kin .si-box b{height:14px;border-radius:5px;background:#ffffff2e;position:relative}#kin .si-box b:after{content:"";position:absolute;right:6px;top:4px;width:6px;height:6px;border-radius:50%;background:#7CF0A6;opacity:0;animation:siL .2s forwards}
+#kin .si-box b:nth-child(1):after{animation-delay:.6s}#kin .si-box b:nth-child(2):after{animation-delay:.75s}#kin .si-box b:nth-child(3):after{animation-delay:.9s}
+@keyframes siL{to{opacity:1}}
+#kin .si-r{position:absolute;left:50%;top:50%;width:90px;height:90px;margin:-45px 0 0 -45px;border-radius:50%;border:2px solid var(--c);opacity:0;animation:siR 1.6s .7s ease-out 1 forwards}
+@keyframes siR{0%{opacity:.8;transform:scale(.9)}100%{opacity:0;transform:scale(2.4)}}
+</style><!--/INTRO:HEAD-->
+<style>
+:root{--c:#6F83B8;--c2:#4E62A0;--bg:#f6f7f9;--bg2:#fff;--tx:#15171c;--tx2:#5b6070;--tx3:#8a8f9c;--line:#e4e6ec;--line2:#d8dbe3;--kf-bg:#fff;--kf-tx:#4b5060;--kf-line:#e4e6ec}
+html[data-theme=dark]{--bg:#0f1013;--bg2:#17181d;--tx:#ececf1;--tx2:#a3a6b3;--tx3:#71747f;--line:#25272e;--line2:#30333b;--kf-bg:#0b0c0f;--kf-tx:#a9abb8;--kf-line:#202228}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 Pretendard,"Pretendard Variable","Malgun Gothic",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}.wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+nav.top{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+nav.top .wrap{display:flex;align-items:center;gap:18px;height:58px}nav.top .logo{display:flex;align-items:center;gap:10px;font-weight:800;text-decoration:none;font-size:18px}nav.top .logo img{width:28px;height:28px}
+nav.top .links{display:flex;gap:18px;margin-left:auto;font-size:14px}nav.top .links a{text-decoration:none;color:var(--tx2)}nav.top .links a:hover{color:var(--tx)}
+@media(max-width:760px){nav.top .links{display:none}}
+.hero{padding:70px 0 40px}.hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center}@media(max-width:900px){.hero .wrap{grid-template-columns:1fr}}
+.kick{display:inline-flex;gap:8px;align-items:center;font-size:13px;font-weight:700;color:var(--c);letter-spacing:.04em;text-transform:uppercase}
+h1{font-size:clamp(34px,5vw,54px);line-height:1.12;margin:12px 0 16px;letter-spacing:-.02em;word-break:keep-all}h1 em{font-style:normal;background:linear-gradient(120deg,var(--c),var(--c2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--tx2);font-size:18px;max-width:560px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:12px;border:1px solid var(--line2);text-decoration:none;font-weight:700;font-size:15px;background:var(--bg2)}
+.btn.p{background:var(--c);border-color:transparent;color:#fff}.btn:hover{transform:translateY(-1px)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.meta>span{font-size:12.5px;padding:4px 10px;border-radius:99px;border:1px solid var(--line2);color:var(--tx2)}
+.stage{position:relative;aspect-ratio:4/3;border-radius:24px;border:1px solid var(--line);background:radial-gradient(400px 260px at 30% 0,color-mix(in srgb,var(--c) 22%,transparent),transparent 70%),var(--bg2);overflow:hidden;box-shadow:0 40px 80px -50px color-mix(in srgb,var(--c) 70%,#000)}
+section{padding:56px 0}.sh{margin-bottom:26px}.sh h2{font-size:clamp(24px,3vw,32px);margin:0 0 6px;letter-spacing:-.01em}.sh p{margin:0;color:var(--tx2)}
+.feats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}@media(max-width:900px){.feats{grid-template-columns:1fr 1fr}}@media(max-width:600px){.feats{grid-template-columns:1fr}}
+.f{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:20px}.f h3{margin:10px 0 6px;font-size:17px}.f p{margin:0;color:var(--tx2);font-size:14.5px}
+.fi{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:color-mix(in srgb,var(--c) 14%,transparent)}
+table.flags{width:100%;border-collapse:collapse;background:var(--bg2);border:1px solid var(--line);border-radius:16px;overflow:hidden}table.flags td{padding:11px 16px;border-top:1px solid var(--line);font-size:14.5px}table.flags tr:first-child td{border-top:0}table.flags td:last-child{width:42%}
+.fy{color:#1f9d55}.fn{color:var(--tx3)}html[data-theme=dark] .fy{color:#46d17e}table.flags small{color:var(--tx2)}
+ol.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:10px}ol.steps li{counter-increment:s;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:14px 16px 14px 56px;position:relative}
+ol.steps li:before{content:counter(s);position:absolute;left:16px;top:12px;width:28px;height:28px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px}
+pre.term{background:#0d0e12;color:#d7dae3;border-radius:16px;padding:18px 20px;overflow:auto;font:13.5px/1.7 "Cascadia Code",Consolas,monospace;border:1px solid #25272e}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:760px){.shots{grid-template-columns:1fr}}.shots figure{margin:0}.shots img{width:100%;height:auto;border-radius:14px;border:1px solid var(--line);cursor:zoom-in}.shots figcaption{color:var(--tx2);font-size:13.5px;margin-top:6px}
+footer{padding:30px 0 50px;color:var(--tx3);font-size:13.5px;border-top:1px solid var(--line)}
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .6s,transform .6s}.reveal.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}.stage *{animation:none!important}}
+/* ── ServerNow 고유 애니메이션 ── */
+.sv-box{position:absolute;left:calc(50% - 62px);top:calc(50% - 78px);width:124px;height:156px;border-radius:18px;background:linear-gradient(160deg,#8FA1D2,#4E62A0);box-shadow:0 24px 44px -20px #4E62A0;display:flex;flex-direction:column;gap:9px;padding:16px 14px;z-index:2}
+.sv-box i{display:block;height:20px;border-radius:6px;background:#ffffff26;position:relative}
+.sv-box i:after{content:"";position:absolute;right:8px;top:7px;width:6px;height:6px;border-radius:50%;background:#7CF0A6;animation:svLed 1.4s infinite}.sv-box i:nth-child(2):after{animation-delay:.45s}.sv-box i:nth-child(3):after{animation-delay:.9s}
+@keyframes svLed{0%,100%{opacity:1}50%{opacity:.25}}
+.sv-box b{position:absolute;left:50%;top:-34px;transform:translateX(-50%);font:700 12px/1 Consolas,monospace;padding:6px 10px;border-radius:99px;background:var(--bg2);border:1px solid var(--line2);color:var(--c);opacity:0;animation:svTag 7.5s infinite}
+.sv-box b:nth-of-type(2){animation-delay:1.5s}.sv-box b:nth-of-type(3){animation-delay:3s}.sv-box b:nth-of-type(4){animation-delay:4.5s}.sv-box b:nth-of-type(5){animation-delay:6s}
+@keyframes svTag{0%{opacity:0;transform:translate(-50%,6px)}4%,18%{opacity:1;transform:translate(-50%,0)}22%,100%{opacity:0;transform:translate(-50%,-6px)}}
+.sv-dev{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%)}
+.sv-dev em{display:grid;place-items:center;width:58px;height:58px;border-radius:16px;font-style:normal;font-size:28px;background:var(--bg2);border:1px solid var(--line2);position:relative;z-index:2}
+.sv-dev s{position:absolute;left:29px;top:29px;width:var(--l);height:2px;transform-origin:0 50%;transform:rotate(var(--a));background:repeating-linear-gradient(90deg,var(--line2) 0 6px,transparent 6px 11px);z-index:1}
+.sv-dev s:after{content:"";position:absolute;top:-3px;left:0;width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c);animation:svPk 2.4s var(--d) infinite}
+@keyframes svPk{0%{left:100%;opacity:0}10%{opacity:1}90%{opacity:1}100%{left:0;opacity:0}}
+@media(max-width:600px){.sv-dev s{display:none}}
+.pair{display:flex;align-items:center;gap:18px;padding:20px 22px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(120deg,color-mix(in srgb,var(--pc) 14%,var(--bg2)),var(--bg2) 60%);text-decoration:none}
+.pair img{width:52px;height:52px}.pair b{font-size:19px}.pair p{margin:2px 0 0;color:var(--tx2);font-size:14.5px}.pair i{margin-left:auto;font-style:normal;font-size:28px;color:var(--pc)}.pair:hover{transform:translateY(-1px)}
+/*KIT:CSS*/
+/* ── shared kit: language, app bar, switches, viewer ── */
+html[lang=en] body [lang=ko],html[lang=ko] body [lang=en]{display:none!important}
+html.kgy-tt,html.kgy-tt *,html.kgy-tt *:before,html.kgy-tt *:after{transition:background-color .35s,color .35s,border-color .35s,fill .35s!important}
+.kfam{position:relative;z-index:40;background:var(--kf-bg);color:var(--kf-tx);border-bottom:1px solid var(--kf-line);font:var(--kf-font,500 12.5px/1 Pretendard,"Pretendard Variable",system-ui,sans-serif)}
+.kfam-in{max-width:1180px;margin:0 auto;padding:0 16px;height:36px;display:flex;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
+.kfam-in::-webkit-scrollbar{display:none}
+.kfam a{color:inherit;text-decoration:none;padding:7px 10px;border-radius:var(--kf-r,7px);display:inline-flex;align-items:center;gap:7px;transition:background .15s,color .15s}
+.kfam a:hover{color:var(--kf-hi);background:var(--kf-hov)}
+.kfam a.cur{color:var(--kf-hi);background:var(--kf-act)}
+.kfam a.home{color:var(--kf-hi);font-weight:700}
+.kfam a.home svg{width:14px;height:14px}
+.kfam i{width:7px;height:7px;border-radius:50%;flex:none}
+.kfam .sep{width:1px;height:14px;background:var(--kf-line);margin:0 6px;flex:none}
+.kfam .ghl{margin-left:auto;opacity:.7}
+.kfam a.kwho{margin-left:auto;color:var(--kf-hi);border:1px solid var(--kf-line);border-radius:99px;padding:5px 11px}
+.kfam a.kwho:hover{background:var(--kf-hov)}
+.kfam a.kwho svg{width:13px;height:13px}
+.kfam a.kwho+.ghl{margin-left:4px}
+.kctl{display:inline-flex;align-items:center;gap:6px;flex:none}
+.kctl button{cursor:pointer;font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px;-webkit-tap-highlight-color:transparent}
+.kctl svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.kctl .ti{display:none}
+html[data-theme-pref=auto] .kctl .ti-auto,html[data-theme-pref=light] .kctl .ti-light,html[data-theme-pref=dark] .kctl .ti-dark{display:block}
+.kctl .lg b{opacity:.42;font-weight:inherit}
+html[lang=ko] .kctl .lg .lk,html[lang=en] .kctl .lg .le{opacity:1}
+img.zoomable{cursor:zoom-in}
+.lbx{position:fixed;inset:0;z-index:999;background:rgba(6,7,9,.92);display:none;align-items:center;justify-content:center;padding:28px;cursor:zoom-out;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.lbx.open{display:flex;animation:lbxIn .18s ease-out}
+.lbx img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:10px;box-shadow:0 30px 80px -20px #000}
+.lbx .x{position:absolute;top:14px;right:16px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font:400 22px/1 system-ui;cursor:pointer}
+.lbx .cap{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#c9ccd3;font:500 13px/1.4 Pretendard,system-ui,sans-serif;padding:0 20px}
+@keyframes lbxIn{from{opacity:0}to{opacity:1}}
+.kfam small{opacity:.55;font-size:.88em;font-weight:500}
+@media(max-width:760px){.kfam small{display:none}}
+/* ── section highlight (the site's own nav) ── */
+nav.top .links a.kon{box-shadow:inset 0 -2px 0 currentColor}
+/* ── mobile menu: the site's sections + every app (button shows where the section links are hidden) ── */
+.kctl .mn{display:none}
+@media(max-width:900px){html.kgy-menu .kctl .mn{display:inline-flex}}
+.kmenu{position:fixed;inset:0;z-index:998;display:none;background:rgba(5,6,9,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.kmenu.open{display:block;animation:lbxIn .16s ease-out}
+.kmenu-p{position:absolute;top:0;right:0;bottom:0;width:min(330px,88vw);overflow-y:auto;background:var(--kf-bg,#14161b);color:var(--kf-tx,#b9bec8);
+  border-left:1px solid var(--kf-line,#2a2e36);padding:14px 14px 28px;font:var(--kf-font,500 14px/1.35 Pretendard,"Pretendard Variable",system-ui,sans-serif);
+  box-shadow:-30px 0 60px -30px #000;animation:kmIn .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes kmIn{from{transform:translateX(30px);opacity:.4}to{transform:none;opacity:1}}
+.kmenu-h{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px;color:var(--kf-hi,#fff);font-weight:700;font-size:15px}
+.kmenu-h button{width:36px;height:36px;border-radius:50%;border:0;background:var(--kf-hov,rgba(255,255,255,.08));color:inherit;font:400 22px/1 system-ui;cursor:pointer}
+.kmenu-t{margin:16px 4px 6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.6}
+.kmenu a{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:var(--kf-r,8px);color:inherit;text-decoration:none;font-size:15px}
+.kmenu a:hover,.kmenu a.kon{background:var(--kf-hov,rgba(255,255,255,.07));color:var(--kf-hi,#fff)}
+.kmenu a.cur{background:var(--kf-act,rgba(255,255,255,.1));color:var(--kf-hi,#fff)}
+.kmenu a i{width:8px;height:8px;border-radius:50%;flex:none}
+.kmenu a small{margin-left:auto;opacity:.55;font-size:12px}
+/* ── "more from NAMU.LABS" band above the footer of every app site ── */
+.kmore{background:var(--kf-bg);color:var(--kf-tx);border-top:1px solid var(--kf-line);font:var(--kf-font,500 14px/1.45 Pretendard,"Pretendard Variable",system-ui,sans-serif)}
+.kmore-in{max-width:1180px;margin:0 auto;padding:34px 20px 38px}
+.kmore-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.kmore-h b{color:var(--kf-hi);font-size:16px;letter-spacing:.02em}
+.kmore-h a{margin-left:auto;color:inherit;text-decoration:none;font-size:13px;opacity:.8}
+.kmore-h a:hover{color:var(--kf-hi);opacity:1}
+.kmore-g{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:820px){.kmore-g{grid-template-columns:1fr}}
+.kmc{position:relative;display:block;padding:16px 16px 15px 18px;border:1px solid var(--kf-line);border-radius:var(--kf-r,10px);color:inherit;text-decoration:none;overflow:hidden;transition:border-color .2s,transform .2s,background .2s}
+.kmc:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c)}
+.kmc:hover{border-color:var(--c);background:var(--kf-hov);transform:translateY(-2px)}
+.kmc .n{display:flex;align-items:center;gap:8px;color:var(--kf-hi);font-weight:700;font-size:15px}
+.kmc .n small{font-weight:500;font-size:11.5px;opacity:.6;color:var(--kf-tx)}
+.kmc .n em{margin-left:auto;font-style:normal;opacity:.5;transition:transform .2s,opacity .2s}
+.kmc:hover .n em{transform:translateX(3px);opacity:1}
+.kmc p{margin:6px 0 0;font-size:13px;line-height:1.45}
+/*/KIT:CSS*/
+</style>
+</head>
+<body data-app="ServerNow">
+<!--INTRO:HTML--><div id="kin" data-ms="3400" style="--kin-ms:3400ms" aria-hidden="true"><div class="kin-stage"><div class="si-wrap"><i class="si-r"></i><i class="si-r" style="animation-delay:.35s"></i><i class="si-r" style="animation-delay:.7s"></i><div class="si-box"><b></b><b></b><b></b></div></div><div class="kin-word"><img src="img/icon.svg" alt="">ServerNow</div><div class="kin-sub"><span lang="ko">이 PC 의 폴더를, 다른 기기에서</span><span lang="en">This PC's folders, on every device</span></div><div class="kin-bar"><i></i></div></div><button class="kin-sk" type="button"><span lang="ko">건너뛰기 ›</span><span lang="en">Skip ›</span></button></div><!--/INTRO:HTML-->
+<!--KIT:BAR--><div class="kfam"><nav class="kfam-in" aria-label="NAMU.LABS"><a class="home" href="https://kgy9948.github.io/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/></svg><b>NAMU.LABS</b></a><span class="sep"></span><a href="https://kgy9948.github.io/ReNow/" class=cur aria-current=page><i style="background:#ff3b3b"></i>ReNow<small><span lang="ko">Windows</span><span lang="en">Windows</span></small></a><a href="https://kgy9948.github.io/DeckNow/"><i style="background:#8b7bff"></i>DeckNow<small><span lang="ko">Windows + Android</span><span lang="en">Windows + Android</span></small></a><a href="https://kgy9948.github.io/RealCam/"><i style="background:#ff5f1f"></i>RealCam<small><span lang="ko">Android</span><span lang="en">Android</span></small></a><a href="https://kgy9948.github.io/ClaNotiNow/"><i style="background:#3cb371"></i>ClaNotiNow<small><span lang="ko">Windows + Android</span><span lang="en">Windows + Android</span></small></a><a href="https://kgy9948.github.io/IRONSIGHT/"><i style="background:#36e0ff"></i>IRONSIGHT<small><span lang="ko">마인크래프트 Java</span><span lang="en">Minecraft Java</span></small></a><a class="kwho" href="https://kgy9948.github.io/whoami/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span lang="ko">이 사람은 누구인가요?</span><span lang="en">WhoAmI</span></a><a class="ghl" href="https://github.com/kgy9948">github.com/kgy9948</a></nav></div><!--/KIT:BAR-->
+<nav class="top"><div class="wrap"><a class="logo" href="#"><img src="img/icon.svg" alt="">ServerNow</a>
+<div class="links"><a href="#features"><span lang="ko">기능</span><span lang="en">Features</span></a><a href="#flags"><span lang="ko">성격</span><span lang="en">Profile</span></a><a href="#cli">CLI</a><a href="#install"><span lang="ko">설치</span><span lang="en">Install</span></a><a href="https://github.com/kgy9948/ServerNow">GitHub</a></div>
+<!--KIT:CTL--><div class="kctl"><button type="button" class="th" data-kctl="theme" aria-label="Theme"><svg class="ti ti-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor" stroke="none"/></svg><svg class="ti ti-light" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8 6 18M18 6l1.8-1.8"/></svg><svg class="ti ti-dark" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg><span class="tl"></span></button><button type="button" class="lg" data-kctl="lang" aria-label="Language"><b class="lk">KO</b><b class="le">EN</b></button><button type="button" class="mn" data-kctl="menu" aria-label="Menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div><!--/KIT:CTL--></div></nav>
+<header class="hero"><div class="wrap">
+<div><div class="kick">● Now <span lang="ko">시리즈</span><span lang="en">series</span> · NAMU.LABS</div>
+<h1><span lang="ko">이 PC 를 <em>파일 서버</em>로, 스위치 하나로</span><span lang="en">Turn this PC into a <em>file server</em> with one switch</span></h1>
+<p class="lead"><span lang="ko">ServerNow 는 사용자 목록 하나로 SFTP · SCP · FTP · FTPS · WebDAV 와 ClientNow 고속 연결을 한꺼번에 켜는 작은 파일 서버입니다. 사용자마다 보이는 폴더와 쓰기 권한을 정하고, Windows 공유(SMB)도 여기서 만듭니다. 알림 영역에서 조용히 돌아갑니다.</span><span lang="en">ServerNow is a small file server that turns on SFTP, SCP, FTP, FTPS, WebDAV and the fast ClientNow link from a single user list. Choose the folders each user sees and whether they can write, and create Windows (SMB) shares from the same place. It runs quietly in the notification area.</span></p>
+<div class="btns"><a class="btn p" href="https://github.com/kgy9948/ServerNow/releases/latest">⬇ <span lang="ko">다운로드</span><span lang="en">Download</span></a><a class="btn" href="https://kgy9948.github.io/LauncherNow/"><span lang="ko">LauncherNow 로 설치</span><span lang="en">Install with LauncherNow</span></a><a class="btn" href="https://github.com/kgy9948/ServerNow">GitHub</a></div>
+<div class="meta"><span><span lang="ko">Windows 10 · 11</span><span lang="en">Windows 10 · 11</span></span><span><span lang="ko">~0.4 MB</span><span lang="en">~0.4 MB</span></span><span><span lang="ko">.NET Framework 4.8</span><span lang="en">.NET Framework 4.8</span></span><span><span lang="ko">한국어 / English</span><span lang="en">Korean / English</span></span></div></div>
+<div class="stage" aria-hidden="true"><div class="sv-box"><i></i><i></i><i></i><b>SFTP</b><b>FTP</b><b>WebDAV</b><b>SMB</b><b>NOW</b></div><div class="sv-dev" style="--x:12%;--y:18%;--d:0s"><em>💻</em><s style="--a:28deg;--l:150px"></s></div><div class="sv-dev" style="--x:84%;--y:18%;--d:0.6s"><em>📱</em><s style="--a:152deg;--l:150px"></s></div><div class="sv-dev" style="--x:12%;--y:80%;--d:1.2s"><em>🖥️</em><s style="--a:-28deg;--l:150px"></s></div><div class="sv-dev" style="--x:84%;--y:80%;--d:1.8s"><em>📺</em><s style="--a:-152deg;--l:150px"></s></div></div>
+</div></header>
+<section id="features"><div class="wrap"><div class="sh reveal"><h2><span lang="ko">할 수 있는 일</span><span lang="en">What it does</span></h2><p><span lang="ko">이 PC 의 폴더를 SFTP · SCP · FTP(S) · WebDAV · SMB 로 내주는 파일 서버</span><span lang="en">Share folders on this PC over SFTP, SCP, FTP(S), WebDAV and SMB</span></p></div><div class="feats"><div class="f reveal"><div class="fi">🔌</div><h3><span lang="ko">프로토콜 다섯 가지</span><span lang="en">Five protocols</span></h3><p><span lang="ko">SFTP · SCP · FTP / FTPS · WebDAV(HTTP · HTTPS) · ClientNow 를 스위치 하나씩으로. Windows 탐색기 · macOS Finder · 휴대폰 파일 앱 · rclone 에서 바로.</span><span lang="en">SFTP, SCP, FTP/FTPS, WebDAV (HTTP/HTTPS) and ClientNow, one switch each. Works straight from Windows Explorer, macOS Finder, phone file apps and rclone.</span></p></div><div class="f reveal"><div class="fi">👥</div><h3><span lang="ko">사용자마다 폴더</span><span lang="en">Folders per user</span></h3><p><span lang="ko">사용자마다 보이는 폴더 · 읽기 전용 / 쓰기를 정합니다. 정해 준 폴더 밖으로는 나갈 수 없습니다.</span><span lang="en">Each user sees only the folders you pick, read-only or read-write, and can never step outside them.</span></p></div><div class="f reveal"><div class="fi">🛡️</div><h3><span lang="ko">직접 만든 SSH</span><span lang="en">Home-grown SSH</span></h3><p><span lang="ko">양자 내성 키 교환 mlkem768x25519 (OpenSSH 10 기본) · strict-kex · AES-CTR. 기본은 같은 네트워크에서만, 10분에 8번 틀리면 15분 차단.</span><span lang="en">Post-quantum mlkem768x25519 key exchange (the OpenSSH 10 default), strict-kex and AES-CTR. Same-network only by default; 8 failed logins in 10 minutes block an address for 15.</span></p></div><div class="f reveal"><div class="fi">🗂️</div><h3><span lang="ko">Windows 공유 (SMB)</span><span lang="en">Windows sharing (SMB)</span></h3><p><span lang="ko">폴더 공유 만들기 · 끝내기를 클릭 두 번으로. 공용 네트워크면 알려 주고 개인 네트워크로 바꿔 줍니다.</span><span lang="en">Create and stop SMB shares in two clicks. It warns about public networks and can switch them to private.</span></p></div><div class="f reveal"><div class="fi">📊</div><h3><span lang="ko">누가 무엇을</span><span lang="en">Who did what</span></h3><p><span lang="ko">접속 중인 기기 · 주고받은 양 · 끊기, 로그인 · 올림 · 받음 · 지움 · 차단 기록.</span><span lang="en">Live connections with traffic and a disconnect button, plus a log of logins, uploads, downloads, deletes and blocks.</span></p></div><div class="f reveal"><div class="fi">⌨️</div><h3><span lang="ko">명령줄 (CLI)</span><span lang="en">Command line</span></h3><p><span lang="ko"><code>servernow serve</code> 로 창 없이, 사용자 · 폴더 · 포트 · SMB 를 모두 명령으로.</span><span lang="en"><code>servernow serve</code> runs headless; users, folders, ports and SMB shares are all scriptable.</span></p></div></div></div></section>
+<section id="shots"><div class="wrap"><div class="sh reveal"><h2><span lang="ko">화면</span><span lang="en">Screens</span></h2><p><span lang="ko">기본은 시스템을 따르는 심플 라이트 · 심플 다크</span><span lang="en">Simple light and simple dark, following your system by default</span></p></div><div class="shots"><figure class="reveal"><img class="zoom" src="img/home-light.png" alt="ServerNow 한눈에 (심플 라이트)" loading="lazy" width="1096" height="759"><figcaption><span lang="ko">한눈에 (심플 라이트)</span><span lang="en">Overview (simple light)</span></figcaption></figure><figure class="reveal"><img class="zoom" src="img/sessions-dark.png" alt="ServerNow 접속 (심플 다크)" loading="lazy" width="1096" height="759"><figcaption><span lang="ko">접속 (심플 다크)</span><span lang="en">Connections (simple dark)</span></figcaption></figure><figure class="reveal"><img class="zoom" src="img/users-light.png" alt="ServerNow 사용자" loading="lazy" width="1096" height="759"><figcaption><span lang="ko">사용자</span><span lang="en">Users</span></figcaption></figure><figure class="reveal"><img class="zoom" src="img/smb-dark.png" alt="ServerNow Windows 공유" loading="lazy" width="1096" height="759"><figcaption><span lang="ko">Windows 공유</span><span lang="en">Windows sharing</span></figcaption></figure></div></div></section>
+<section id="pair"><div class="wrap"><a class="pair reveal" href="client/" style="--pc:#38BBFF"><img src="img/ClientNow.svg" alt=""><div><b>ClientNow</b><p><span lang="ko">짝꿍 앱 — 두 창 파일 전송, ServerNow 와는 전용 고속 연결</span><span lang="en">The companion — dual-pane transfers, with a fast link to ServerNow</span></p></div><i>›</i></a></div></section>
+<section id="flags"><div class="wrap"><div class="sh reveal"><h2><span lang="ko">앱 성격</span><span lang="en">App profile</span></h2><p><span lang="ko">Now 시리즈 공통 9가지 항목</span><span lang="en">The nine items every Now app is described by</span></p></div><table class="flags reveal"><tr><td><span lang="ko">관리자 권한</span><span lang="en">Admin rights</span></td><td><b class="fy">O</b> <small><span lang="ko">서버 설정 · 방화벽 · SMB 공유</span><span lang="en">server setup, firewall, SMB shares</span></small></td></tr><tr><td><span lang="ko">자동 실행</span><span lang="en">Autostart</span></td><td><b class="fy">O</b> <small><span lang="ko">로그온할 때 알림 영역에서</span><span lang="en">at logon, in the notification area</span></small></td></tr><tr><td><span lang="ko">LauncherNow 실행 버튼</span><span lang="en">LauncherNow launch button</span></td><td><b class="fn">X</b> <small><span lang="ko">서버라 알림 영역에서 실행</span><span lang="en">a server — it lives in the tray</span></small></td></tr><tr><td><span lang="ko">LauncherNow 관리 (삭제 · 수정 · 재설치)</span><span lang="en">LauncherNow manage (remove, modify, reinstall)</span></td><td><b class="fy">O</b></td></tr><tr><td><span lang="ko">LauncherNow 업데이트</span><span lang="en">LauncherNow update</span></td><td><b class="fy">O</b></td></tr><tr><td><span lang="ko">앱 자체 자동 업데이트</span><span lang="en">Self auto-update</span></td><td><b class="fy">O</b></td></tr><tr><td><span lang="ko">추가 테마 (심플 다크/라이트 외)</span><span lang="en">Extra themes (beyond simple dark/light)</span></td><td><b class="fn">X</b></td></tr><tr><td><span lang="ko">클로드 에디션 테마</span><span lang="en">Claude edition theme</span></td><td><b class="fn">X</b></td></tr><tr><td><span lang="ko">CLI 지원</span><span lang="en">CLI</span></td><td><b class="fy">O</b></td></tr></table></div></section>
+<section id="cli"><div class="wrap"><div class="sh reveal"><h2>CLI</h2><p><span lang="ko">설치하면 PATH 에 등록되어 어느 터미널에서나 servernow 로 쓸 수 있습니다. SMB · 방화벽은 관리자 터미널에서.</span><span lang="en">Setup adds it to PATH, so servernow works in any terminal. SMB and firewall commands need an admin terminal.</span></p></div><pre class="term reveal"><code>&gt; servernow serve                         # 창 없이 실행 · headless
+&gt; servernow user add family --path D:\Photos --write
+&gt; servernow mount add family E:\Movies --name Movies
+&gt; servernow set sftp-port 2222
+&gt; servernow set dav on
+&gt; servernow smb add Photos D:\Photos --write
+&gt; servernow status
+&gt; servernow fingerprint
+&gt; servernow log -n 50 --json</code></pre></div></section>
+<section id="install"><div class="wrap"><div class="sh reveal"><h2><span lang="ko">설치</span><span lang="en">Install</span></h2><p><span lang="ko">Windows 10 · 11 (.NET Framework 4.8 기본 내장 — 따로 설치할 것 없음)</span><span lang="en">Windows 10 · 11 (.NET Framework 4.8 is built in — nothing else to install)</span></p></div><ol class="steps reveal"><li><span lang="ko"><a href="https://github.com/kgy9948/ServerNow/releases/latest">ServerNow-버전-Setup.exe</a> 를 받아 실행하거나 LauncherNow 에서 설치합니다. 설치할 때 방화벽 규칙이 함께 만들어집니다.</span><span lang="en">Download and run <a href="https://github.com/kgy9948/ServerNow/releases/latest">ServerNow-version-Setup.exe</a>, or install it from LauncherNow. Setup adds the firewall rule.</span></li><li><span lang="ko">'사용자' 에서 사용자를 만들고 보일 폴더를 고릅니다.</span><span lang="en">Create a user under Users and pick the folders they can see.</span></li><li><span lang="ko">'한눈에' 에서 쓸 서버를 켜고, 다른 기기에서 보이는 주소로 접속합니다 — <a href="client/">ClientNow</a> 는 자동으로 찾습니다.</span><span lang="en">Turn on the servers you want under Overview and connect from another device with the address shown — <a href="client/">ClientNow</a> finds it automatically.</span></li></ol></div></section>
+<!--KIT:MORE--><section class="kmore" aria-label="NAMU.LABS"><div class="kmore-in"><div class="kmore-h"><b>NAMU.LABS</b><span><span lang="ko">같은 작성자의 다른 프로젝트 · 모두 무료 · 오픈소스(MIT)</span><span lang="en">More from the same author · all free and open source (MIT)</span></span><a href="https://kgy9948.github.io/"><span lang="ko">전체 보기 →</span><span lang="en">See everything →</span></a></div><div class="kmore-g"><a class="kmc" href="https://kgy9948.github.io/DeckNow/" style="--c:#8b7bff"><div class="n"><i style="width:8px;height:8px;border-radius:50%;background:#8b7bff"></i>DeckNow<small><span lang="ko">Windows + Android</span><span lang="en">Windows + Android</span></small><em>→</em></div><p><span lang="ko">태블릿 · 폰을 PC의 컨트롤 데크로</span><span lang="en">Your tablet or phone as a control deck for your PC</span></p></a><a class="kmc" href="https://kgy9948.github.io/RealCam/" style="--c:#ff5f1f"><div class="n"><i style="width:8px;height:8px;border-radius:50%;background:#ff5f1f"></i>RealCam<small><span lang="ko">Android</span><span lang="en">Android</span></small><em>→</em></div><p><span lang="ko">AI 보정 없이 찍힌 그대로 남기는 카메라</span><span lang="en">A camera that keeps it as shot, no AI retouching</span></p></a><a class="kmc" href="https://kgy9948.github.io/ClaNotiNow/" style="--c:#3cb371"><div class="n"><i style="width:8px;height:8px;border-radius:50%;background:#3cb371"></i>ClaNotiNow<small><span lang="ko">Windows + Android</span><span lang="en">Windows + Android</span></small><em>→</em></div><p><span lang="ko">Claude Code 가 일을 마치면 폰으로 알림</span><span lang="en">A phone alert when Claude Code is done</span></p></a><a class="kmc" href="https://kgy9948.github.io/IRONSIGHT/" style="--c:#36e0ff"><div class="n"><i style="width:8px;height:8px;border-radius:50%;background:#36e0ff"></i>IRONSIGHT<small><span lang="ko">마인크래프트 Java</span><span lang="en">Minecraft Java</span></small><em>→</em></div><p><span lang="ko">바닐라 마인크래프트를 전술 FPS로 바꾸는 데이터팩</span><span lang="en">A data pack that turns vanilla Minecraft into a tactical FPS</span></p></a></div></div></section><!--/KIT:MORE-->
+<footer><div class="wrap">ServerNow · NAMU.LABS · MIT License · <a href="https://github.com/kgy9948/ServerNow">GitHub</a> · <a href="#" data-kin-replay><span lang="ko">인트로 다시 보기</span><span lang="en">Replay intro</span></a></div></footer>
+<script>(()=>{const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});document.querySelectorAll('.reveal').forEach(x=>io.observe(x));
+})();</script>
+<!--KIT:JS--><div class="lbx" id="lbx" role="dialog" aria-modal="true"><button class="x" aria-label="Close">×</button><img alt=""><div class="cap"></div></div>
+<script>/* shared kit: theme + language switches, image viewer */(()=>{
+  const d=document.documentElement, mq=matchMedia('(prefers-color-scheme: dark)'), K=window.KIT||{};
+  const save=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+  const en=()=>d.lang==='en';
+  const TL={auto:['자동','Auto'],light:['라이트','Light'],dark:['다크','Dark']};
+  const label=()=>{const p=d.dataset.themePref||'auto',t=TL[p][en()?1:0];
+    document.querySelectorAll('[data-kctl=theme]').forEach(b=>{b.querySelector('.tl').textContent=t;b.title=b.ariaLabel=(en()?'Theme: ':'테마: ')+t+(en()?' (click to change)':' (눌러서 바꾸기)');});
+    document.querySelectorAll('[data-kctl=lang]').forEach(b=>{b.title=b.ariaLabel=en()?'한국어로 보기':'View in English';});};
+  const theme=()=>{const p=d.dataset.themePref||'auto';d.dataset.theme=(p==='dark'||(p==='auto'&&mq.matches))?'dark':'light';
+    const m=document.querySelector('meta[name=theme-color]'); if(m&&K.tc) m.content=K.tc[d.dataset.theme]; label();
+    dispatchEvent(new CustomEvent('kgy:theme',{detail:d.dataset.theme}));};
+  const lang=()=>{const E=en();
+    document.querySelectorAll('[data-en-alt]').forEach(e=>{if(e.dataset.koAlt===undefined)e.dataset.koAlt=e.alt;e.alt=E?e.dataset.enAlt:e.dataset.koAlt;});
+    document.querySelectorAll('[data-en-aria]').forEach(e=>{if(e.dataset.koAria===undefined)e.dataset.koAria=e.getAttribute('aria-label')||'';e.setAttribute('aria-label',E?e.dataset.enAria:e.dataset.koAria);});
+    if(K.title) document.title=K.title[E?1:0];
+    const md=document.querySelector('meta[name=description]'); if(md&&K.desc) md.content=K.desc[E?1:0];
+    label(); dispatchEvent(new CustomEvent('kgy:lang',{detail:d.lang}));};
+  (mq.addEventListener?mq.addEventListener.bind(mq,'change'):mq.addListener.bind(mq))(()=>{if((d.dataset.themePref||'auto')==='auto')theme();});
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-kctl]'); if(!b) return;
+    if(b.dataset.kctl==='theme'){const o=['auto','light','dark'],p=o[(o.indexOf(d.dataset.themePref||'auto')+1)%3];
+      d.dataset.themePref=p; save('kgy.theme',p); d.classList.add('kgy-tt'); theme(); setTimeout(()=>d.classList.remove('kgy-tt'),450);}
+    else if(b.dataset.kctl==='lang'){d.lang=en()?'ko':'en'; save('kgy.lang',d.lang); lang();}});
+  theme(); lang();
+  /* image viewer */
+  const box=document.getElementById('lbx'), big=box.querySelector('img'), cap=box.querySelector('.cap');
+  const skip='.phone img, nav img, .kfam img, .brand img, .lbx img, .nozoom img, img.nozoom';
+  const ok=im=>!im.matches(skip)&&!im.closest('a')&&(im.naturalWidth||0)>=320;
+  const mark=()=>document.querySelectorAll('img').forEach(im=>{if(ok(im))im.classList.add('zoomable');});
+  addEventListener('load',mark); document.querySelectorAll('img').forEach(im=>im.addEventListener('load',mark,{once:true}));
+  const vis=el=>{const c=el.cloneNode(true); c.querySelectorAll(en()?'[lang=ko]':'[lang=en]').forEach(x=>x.remove()); return c.textContent.trim();};
+  document.addEventListener('click',e=>{const t=e.target.closest('img, .scr'); if(!t) return;
+    const s=t.closest('.scr'), im=s?(s.querySelector('img.on')||t):t; if(!im||im.tagName!=='IMG'||!ok(im)) return;
+    e.preventDefault(); big.src=im.currentSrc||im.src; const f=im.closest('figure'), fc=f&&f.querySelector('figcaption');
+    cap.textContent=fc?vis(fc):(im.alt||''); box.classList.add('open'); d.style.overflow='hidden';});
+  const close=()=>{box.classList.remove('open'); d.style.overflow='';};
+  box.addEventListener('click',close); addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+})();</script><script>/* shared kit: mobile menu (site sections + apps), section highlight */(()=>{
+  const d=document.documentElement, APPS=[["ReNow", "https://kgy9948.github.io/ReNow/", "#ff3b3b", ["Windows", "Windows"]], ["DeckNow", "https://kgy9948.github.io/DeckNow/", "#8b7bff", ["Windows + Android", "Windows + Android"]], ["RealCam", "https://kgy9948.github.io/RealCam/", "#ff5f1f", ["Android", "Android"]], ["ClaNotiNow", "https://kgy9948.github.io/ClaNotiNow/", "#3cb371", ["Windows + Android", "Windows + Android"]], ["IRONSIGHT", "https://kgy9948.github.io/IRONSIGHT/", "#36e0ff", ["마인크래프트 Java", "Minecraft Java"]]], cur=(document.body.dataset.app||'');
+  const links=[...document.querySelectorAll('nav.top .links a[href^="#"]')].filter(a=>a.getAttribute('href').length>1);
+  if(links.length||document.querySelector('[data-kmenu]')) d.classList.add('kgy-menu');
+  const m=document.createElement('div'); m.className='kmenu'; m.id='kmenu';
+  const bi=(k,e)=>`<span lang="ko">${k}</span><span lang="en">${e}</span>`;
+  m.innerHTML='<div class="kmenu-p" role="dialog" aria-modal="true" aria-label="Menu"><div class="kmenu-h"><span>'+(cur||'NAMU.LABS')+'</span><button type="button" aria-label="Close">×</button></div>'
+    +(links.length?'<div class="kmenu-t">'+bi('이 페이지','On this page')+'</div><nav class="kmenu-s">'+links.map(a=>`<a href="${a.getAttribute('href')}">${a.innerHTML}</a>`).join('')+'</nav>':'')
+    +'<div class="kmenu-t">NAMU.LABS</div><nav><a href="https://kgy9948.github.io/"><i style="background:currentColor;opacity:.5"></i>'+bi('전체 보기','See everything')+'</a>'
+    +'<a href="https://kgy9948.github.io/whoami/"'+(/\/whoami\//.test(location.pathname)?' class="cur" aria-current="page"':'')+'><i style="background:currentColor;opacity:.5"></i>'+bi('이 사람은 누구인가요?','WhoAmI')+'</a>'
+    +APPS.map(([n,u,c,p])=>`<a href="${u}"${n===cur?' class="cur" aria-current="page"':''}><i style="background:${c}"></i>${n}<small>${bi(p[0],p[1])}</small></a>`).join('')
+    +'<a href="https://github.com/kgy9948'+(cur?'/'+cur:'')+'"><i style="background:currentColor;opacity:.5"></i>GitHub</a></nav></div>';
+  document.body.appendChild(m);
+  const open=()=>{m.classList.add('open'); d.style.overflow='hidden'; m.querySelector('.kmenu-h button').focus();};
+  const close=()=>{m.classList.remove('open'); d.style.overflow='';};
+  document.addEventListener('click',e=>{if(e.target.closest('[data-kctl=menu]')) open();});
+  m.addEventListener('click',e=>{if(e.target===m||e.target.closest('.kmenu-h button')||e.target.closest('a')) close();});
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&m.classList.contains('open')) close();});
+  /* section highlight: the last section whose top is above 40% of the screen */
+  const ids=links.map(a=>a.getAttribute('href').slice(1)), secs=ids.map(i=>document.getElementById(i)).filter(Boolean);
+  if(!secs.length) return;
+  const all=[...links,...m.querySelectorAll('.kmenu-s a')]; let last='', tk=0;
+  const spy=()=>{tk=0; let on=''; for(const s of secs){ if(s.getBoundingClientRect().top<innerHeight*.4) on=s.id; }
+    if(innerHeight+scrollY>=d.scrollHeight-4) on=secs[secs.length-1].id;
+    if(on===last) return; last=on; all.forEach(a=>a.classList.toggle('kon',a.getAttribute('href')==='#'+on));};
+  addEventListener('scroll',()=>{if(!tk) tk=setTimeout(spy,80);},{passive:true}); spy();
+})();</script><!--/KIT:JS-->
+<!--INTRO:JS--><script>/* intro: plays once per visit to this site, then the page; click, Esc, Enter or Space skips; the footer link plays it again */(()=>{
+  const d=document.documentElement,el=document.getElementById('kin'); if(!el) return;
+  const KEY='kgyIntro.'+(document.body.dataset.app||''),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const total=reduce?1200:(+el.dataset.ms||3300); let ended=true,t=0;
+  const end=()=>{ if(ended) return; ended=true; clearTimeout(t); try{sessionStorage.setItem(KEY,'1')}catch(e){}
+    d.classList.remove('kin-on'); if(reduce){el.style.display='none';return;}
+    el.classList.add('out'); setTimeout(()=>{ if(ended) el.style.display='none'; },700); };
+  const start=()=>{ ended=false; if(typeof window.KIN==='function') window.KIN(el,reduce);
+    clearTimeout(t); t=setTimeout(end,7000);
+    const bar=el.querySelector('.kin-bar i'), a=!reduce&&bar&&bar.getAnimations?bar.getAnimations()[0]:null;
+    const s=()=>{ clearTimeout(t); t=setTimeout(end,Math.max(300,total-((a&&a.currentTime)||0))); };
+    if(a&&a.ready) a.ready.then(s,s); else s(); };
+  const play=()=>{ d.classList.remove('kin-seen'); d.classList.add('kin-on'); el.style.display=''; el.classList.remove('out');
+    el.querySelectorAll('*').forEach(x=>{x.style.animation='none'; void x.getBoundingClientRect(); x.style.animation='';});
+    scrollTo(0,0); start(); };
+  el.addEventListener('click',end);
+  addEventListener('keydown',e=>{ if(!ended&&(e.key==='Escape'||e.key==='Enter'||e.key===' ')){e.preventDefault();end();} });
+  document.addEventListener('click',e=>{ if(e.target.closest('[data-kin-replay]')){e.preventDefault();play();} });
+  if(d.classList.contains('kin-on')) start(); else el.style.display='none';
+})();</script><!--/INTRO:JS-->
+</body>
+</html>
