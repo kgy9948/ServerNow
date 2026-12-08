@@ -436,3 +436,5 @@ ClientNow 로 연결 (가장 빠름)	Connect with ClientNow (fastest)
 찾은 ServerNow 가 없습니다 (서버의 \"네트워크에서 찾기\" 설정 · 방화벽을 확인하세요).	No ServerNow found (check the server's \"Find on network\" setting and the firewall).
 SMB (Windows 공유)	SMB (Windows share)
 클라이언트 목록 순서	Client list order
+NowLink 토큰이 없습니다 — LauncherNow 에서 다시 연결하세요.	No NowLink token — link the apps again in LauncherNow.
+가져올 파일을 주세요.	Give the file to import.

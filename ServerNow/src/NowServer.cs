@@ -115,11 +115,21 @@ namespace NowNet
             while (n > 0) { int k = _s.Read(b, 0, (int)Math.Min(b.Length, n)); if (k <= 0) throw new EndOfStreamException(); n -= k; }
         }
 
+        static bool IsLocal(IPAddress ip) => ip != null && IPAddress.IsLoopback(ip.IsIPv4MappedToIPv6 ? ip.MapToIPv4() : ip);
+
         bool Hello(Dictionary<string, object> r)
         {
             User u = null;
             var token = S(r, "token");
             if (token != null && NowServer.Tokens.TryGetValue(token, out var t) && t.until > DateTime.UtcNow && t.ip.Equals(Ip)) u = Hub.Config.Find(t.user);
+            else if (token != null && token.StartsWith("nl1.") && IsLocal(Ip))
+            {
+                // NowLink: 이 PC 의 ClientNow (LauncherNow 가 짝지어 줌) — 원격 주소에서는 통하지 않음
+                var hsh = User.HashToken(token);
+                u = Hub.Config.Users.FirstOrDefault(x => x.Enabled && x.LinkHash.Length > 0 && x.LinkHash == hsh);
+                if (u == null) { Thread.Sleep(700); Fail("link expired", "auth"); return true; }
+                _main = true; token = null;
+            }
             if (u == null || !u.Enabled)
             {
                 u = Hub.Login(S(r, "user"), S(r, "pass"), Ip, "ClientNow");

@@ -740,7 +740,8 @@ namespace ClientNow
             s.Host = h; s.Port = (int)port.Value; s.User = user.Box.Text.Trim(); s.Path = path.Box.Text.Trim(); s.LocalPath = local.Box.Text.Trim(); s.Parallel = (int)par.Value;
             s.SavePass = save.Checked;
             if (pw.Box.Text.Length > 0) s.Password = pw.Box.Text;
-            if (!s.SavePass) s.PassEnc = "";
+            if (pw.Box.Text.Length > 0 || s.Proto != "now") s.Link = false;   // 비밀번호를 새로 넣으면 보통 로그인으로
+            if (!s.SavePass) { s.PassEnc = ""; s.Link = false; }
             if (isNew) Sites.All.Add(s);
             Sites.Save();
             return true;

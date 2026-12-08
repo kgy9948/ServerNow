@@ -9,13 +9,14 @@
 - 사용자 · 보이는 폴더 · 권한, 접속 중인 기기, 활동 기록, 무차별 대입 차단, LAN 만 허용
 - Windows 공유(SMB) 만들기 · 끝내기, 공용 네트워크 알림
 - 알림 영역 · 로그온 자동 실행 · 방화벽 규칙, 네트워크에서 찾기
-- CLI: serve · status · user · mount · set · smb · autostart · fingerprint · log · selftest
+- NowLink: LauncherNow '앱 연결' 로 이 PC 의 ClientNow 와 비밀번호 없이 짝짓기 (127.0.0.1 에서만)
+- CLI: serve · status · user · mount · set · smb · autostart(on · off · status) · nowlink · fingerprint · log · selftest
 
 ### ClientNow
 - 두 창 파일 관리 · 끌어다 놓기 · 전송 대기열 (동시 전송 · 이어받기 · 다시 연결)
 - SFTP · FTP · FTPS · WebDAV · SMB · ClientNow 고속 연결(큰 파일 병렬 조각 전송)
 - 서버 키 · 인증서 기억 · 바뀌면 경고, 사이트 저장, 네트워크에서 찾기
-- CLI: ls · get · put · rm · mkdir · mv · sites · discover · trust
+- CLI: ls · get · put · rm · mkdir · mv · sites(add · del · import · has-local) · discover · trust
 
 ## English
 1.0.0 — first release of ServerNow (SFTP/SCP/FTP/FTPS/WebDAV/SMB/ClientNow file server) and ClientNow (dual-pane transfer client with a fast parallel link to ServerNow).

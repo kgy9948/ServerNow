@@ -20,6 +20,9 @@ namespace NowNet
         public bool Enabled = true;
         public List<Mount> Mounts = new List<Mount>();
         public string LastLogin = "";
+        /// <summary>NowLink: 이 PC 의 ClientNow 가 비밀번호 없이 들어오는 토큰의 SHA-256 (이 PC 에서만 통함)</summary>
+        public string LinkHash = "";
+        public static string HashToken(string t) { using (var h = SHA256.Create()) return Convert.ToBase64String(h.ComputeHash(Encoding.UTF8.GetBytes(t ?? ""))); }
 
         public void SetPassword(string pw)
         {
@@ -55,9 +58,12 @@ namespace NowNet
         public static string FilePath => Path.Combine(Kit.DataDir, "server.json");
         static readonly object L = new object();
 
+        /// <summary>마지막으로 읽은 때 (감시를 켜기 전에 바뀐 것도 놓치지 않으려고)</summary>
+        public static DateTime LoadedUtc;
         public static ServerConfig Load()
         {
             var c = new ServerConfig();
+            LoadedUtc = DateTime.UtcNow;
             try
             {
                 if (!File.Exists(FilePath)) return c;
@@ -74,7 +80,7 @@ namespace NowNet
                     var u = new User
                     {
                         Name = MiniJson.Str(uo, "name") ?? "", Salt = MiniJson.Str(uo, "salt") ?? "", Hash = MiniJson.Str(uo, "hash") ?? "",
-                        Iter = (int)MiniJson.Num(uo, 60000, "iter"), Enabled = MiniJson.Bool(uo, true, "enabled"), LastLogin = MiniJson.Str(uo, "lastLogin") ?? ""
+                        Iter = (int)MiniJson.Num(uo, 60000, "iter"), Enabled = MiniJson.Bool(uo, true, "enabled"), LastLogin = MiniJson.Str(uo, "lastLogin") ?? "", LinkHash = MiniJson.Str(uo, "link") ?? ""
                     };
                     foreach (var mo in MiniJson.Arr(MiniJson.Get(uo, "mounts")) ?? new List<object>())
                         u.Mounts.Add(new Mount { Name = MiniJson.Str(mo, "name") ?? "", Path = MiniJson.Str(mo, "path") ?? "", Write = MiniJson.Bool(mo, false, "write") });
@@ -90,7 +96,7 @@ namespace NowNet
             var o = MiniJson.O("sftp", Sftp, "ftp", Ftp, "dav", Dav, "now", Now, "discovery", Discovery, "lanOnly", LanOnly, "ftpTlsRequired", FtpTlsRequired, "davTls", DavTls,
                 "sftpPort", (double)SftpPort, "ftpPort", (double)FtpPort, "davPort", (double)DavPort, "nowPort", (double)NowPort, "pasvMin", (double)PasvMin, "pasvMax", (double)PasvMax,
                 "serverName", ServerName,
-                "users", Users.Select(u => (object)MiniJson.O("name", u.Name, "salt", u.Salt, "hash", u.Hash, "iter", (double)u.Iter, "enabled", u.Enabled, "lastLogin", u.LastLogin,
+                "users", Users.Select(u => (object)MiniJson.O("name", u.Name, "salt", u.Salt, "hash", u.Hash, "iter", (double)u.Iter, "enabled", u.Enabled, "lastLogin", u.LastLogin, "link", u.LinkHash,
                     "mounts", u.Mounts.Select(m => (object)MiniJson.O("name", m.Name, "path", m.Path, "write", m.Write)).ToList())).ToList());
             lock (L)
             {

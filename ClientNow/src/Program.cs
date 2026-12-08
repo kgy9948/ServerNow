@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Windows.Forms;
 using NowKit;
@@ -71,6 +72,7 @@ namespace ClientNow
             Cli.Out("  put <target> <local-path>… [--to PATH]   " + I18n.T("올리기 (폴더는 통째로)"));
             Cli.Out("  rm <target> <path>… | mkdir <target> <path> | mv <target> <from> <to>");
             Cli.Out("  sites [list] | sites add <name> <url> [--save-password] | sites del <name>");
+            Cli.Out("  sites import <nowlink.json> | sites has-local   " + I18n.T("NowLink (ServerNow nowlink pair --json)"));
             Cli.Out("  discover                                 " + I18n.T("같은 네트워크의 ServerNow 찾기"));
             Cli.Out("  trust list | trust del <key>             " + I18n.T("기억한 서버 키 · 인증서"));
             Cli.Out("  version | help");
@@ -312,6 +314,25 @@ namespace ClientNow
                         Sites.All.Add(s); Sites.Save();
                         Cli.Out(I18n.F("저장함: {0} → {1}", s.Name, s.Url)); return 0;
                     }
+                case "import":
+                    {
+                        // ServerNow nowlink pair --json 의 결과 (LauncherNow '앱 연결' 이 넘겨 줌)
+                        if (a.Count < 1 || !File.Exists(a[0])) { Cli.Err(I18n.T("가져올 파일을 주세요.")); return 2; }
+                        object o;
+                        try { o = MiniJson.Parse(File.ReadAllText(a[0], Encoding.UTF8)); } catch (Exception ex) { Cli.Err(ex.Message); return 1; }
+                        var tok = MiniJson.Str(o, "token"); var host = MiniJson.Str(o, "host") ?? "127.0.0.1";
+                        if (string.IsNullOrEmpty(tok)) { Cli.Err(I18n.T("NowLink 토큰이 없습니다 — LauncherNow 에서 다시 연결하세요.")); return 1; }
+                        var s = new Site { Name = MiniJson.Str(o, "name") ?? "NowLink", Proto = "now", Host = host, Port = (int)MiniJson.Num(o, 7980, "port"), User = MiniJson.Str(o, "user") ?? "", Link = true, SavePass = true };
+                        s.Password = tok;
+                        var fp = MiniJson.Str(o, "fp");
+                        if (!string.IsNullOrEmpty(fp)) Trust.Set(Trust.Key("now", s.Host, s.RealPort), fp);
+                        Sites.All.RemoveAll(x => (x.Link && x.IsLocal) || string.Equals(x.Name, s.Name, StringComparison.OrdinalIgnoreCase));
+                        Sites.All.Insert(0, s); Sites.Save();
+                        Cli.Out(I18n.F("저장함: {0} → {1}", s.Name, s.Url)); return 0;
+                    }
+                case "has-local":
+                    // 종료 코드 0 = 이 PC 의 ServerNow 가 NowLink 사이트로 있음, 1 = 없음
+                    return Sites.All.Any(x => x.Link && x.IsLocal && x.PassEnc.Length > 0) ? 0 : 1;
                 case "del": case "rm": case "remove":
                     if (a.Count < 1 || Sites.All.RemoveAll(x => string.Equals(x.Name, a[0], StringComparison.OrdinalIgnoreCase)) == 0) { Cli.Err(I18n.T("그런 사이트가 없습니다.")); return 1; }
                     Sites.Save(); Cli.Out(I18n.F("지움: {0}", a[0])); return 0;

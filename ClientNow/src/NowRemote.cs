@@ -36,6 +36,14 @@ namespace ClientNow
             r.Open(null);
             return r;
         }
+        /// <summary>NowLink 토큰으로 (ServerNow nowlink pair)</summary>
+        public static NowRemote ConnectToken(string host, int port, string token)
+        {
+            if (string.IsNullOrEmpty(token)) throw new RemoteException(I18n.T("NowLink 토큰이 없습니다 — LauncherNow 에서 다시 연결하세요."));
+            var r = new NowRemote { _host = host, _port = port };
+            r.Open(token);
+            return r;
+        }
         public IRemote Clone() { var r = new NowRemote { _host = _host, _port = _port, _user = _user, _pw = _pw, _token = _token }; r.Open(_token); return r; }
 
         void Open(string token)

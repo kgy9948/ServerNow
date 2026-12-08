@@ -14,6 +14,7 @@
 - 보안: 기본은 같은 네트워크(LAN · VPN)에서만, 비밀번호는 PBKDF2-SHA256, 10분에 8번 틀리면 15분 차단, 호스트 키 · 인증서는 DPAPI 로 보호
 - 접속 중인 기기 · 주고받은 양 · 끊기, 활동 기록(로그인 · 올림 · 받음 · 지움 · 차단), 알림 영역에서 계속 실행, 로그온할 때 자동 실행
 - 같은 네트워크의 ClientNow 가 자동으로 찾음 (UDP 7981)
+- NowLink: LauncherNow 의 '앱 연결' 한 번으로 이 PC 의 ClientNow 에 비밀번호 없이 등록 (토큰은 이 PC(127.0.0.1)에서만 통함)
 
 ## ClientNow 기능
 - 내 PC ↔ 서버 두 창, 끌어다 놓기(탐색기에서도), 폴더 통째로, 전송 대기열(동시 전송 · 취소 · 다시 시도 · 남은 시간)
@@ -43,11 +44,13 @@ ServerNow mount add family E:\Movies --name Movies
 ServerNow set sftp-port 2222 · ServerNow set dav on · ServerNow set lan-only off
 ServerNow smb add Photos D:\Photos --write        # Windows 공유 (관리자)
 ServerNow status · fingerprint · log -n 50 · autostart on
+ServerNow nowlink pair --json                    # 이 PC 의 ClientNow 를 비밀번호 없이 (LauncherNow '앱 연결' 이 씀)
 
 ClientNow ls sftp://me@nas.local/Photos
 ClientNow get now://192.168.0.10 /Work/render.mov --to D:\Down
 ClientNow put STUDIO-PC D:\Projects --to /Work --resume     # 저장한 사이트 이름도 됨
 ClientNow sites add NAS "\\nas\media" · ClientNow discover · ClientNow trust list
+ClientNow sites import nowlink.json · ClientNow sites has-local
 공통: --json  -q  -y
 ```
 
