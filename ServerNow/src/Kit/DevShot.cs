@@ -17,7 +17,7 @@ namespace NowKit
             Directory.CreateDirectory(dir);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            string[] only = args.Length > 2 ? args[2].Split(',') : null;
+            string[] only = args.Length > 2 && !args[2].StartsWith("--") ? args[2].Split(',') : null;   // --en 만 줘도 모든 페이지
             string keepTheme = Kit.Get("theme", "auto");
             I18n.Init(args.Contains("--en") ? "en" : "ko");
             try
