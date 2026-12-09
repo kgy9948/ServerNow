@@ -30,6 +30,8 @@ namespace ServerNow
             if (args.Length > 0 && (args[0] == "--help" || args[0] == "-h" || args[0] == "/?")) return CliMain(new[] { "help" });
             if (args.Length > 0 && !args[0].StartsWith("--")) return CliMain(args);
             bool tray = args.Contains("--tray");
+            // 로그온 자동 실행(알림 방식): UAC 를 취소하면 오류 창 없이 조용히 끝
+            if (tray && !Kit.IsAdmin) { Kit.RelaunchElevated(string.Join(" ", args)); return 0; }
             if (Kit.ElevateIfNeeded(args)) return 0;
             if (!Kit.SingleInstance()) return 0;
             Hub.Config = ServerConfig.Load();
@@ -45,7 +47,8 @@ namespace ServerNow
         static void Unregister()
         {
             // 자동 실행 작업은 관리자 권한으로 만든 것이라 지우는 데도 관리자 권한이 필요 → 있으면 올려서 다시 (끝날 때까지 기다림)
-            if (!Kit.IsAdmin && (Sys.AutoStart || Sys.FirewallRuleExists())) { Kit.RelaunchElevated("--unregister", true); return; }
+            try { if (Sys.AutoMode == "uac") Sys.SetAutoMode("off", out _); } catch { }
+            if (!Kit.IsAdmin && (Sys.TaskExists || Sys.FirewallRuleExists())) { Kit.RelaunchElevated("--unregister", true); return; }
             try { Sys.SetAutoStart(false, out _); } catch { }
             try { Sys.RemoveFirewall(); } catch { }
         }
@@ -97,7 +100,7 @@ namespace ServerNow
             Cli.Out("  set <key> <value>             sftp|ftp|dav|now|discovery|lan-only|ftp-tls-required|dav-tls on|off,");
             Cli.Out("                                sftp-port|ftp-port|dav-port|now-port|pasv-min|pasv-max <n>, name <text>");
             Cli.Out("  smb list | smb add <name> <path> [--user U] [--write] | smb del <name>   " + I18n.T("Windows 파일 공유 (관리자)"));
-            Cli.Out("  autostart on|off|status       " + I18n.T("로그온할 때 알림 영역에서 자동 실행 (관리자)"));
+            Cli.Out("  autostart quiet|uac|off|status  " + I18n.T("로그온할 때 자동 실행: quiet = 조용히 (작업 스케줄러, 관리자), uac = UAC 창으로 확인"));
             Cli.Out("  nowlink pair [--user U] | unpair | status   " + I18n.T("이 PC 의 ClientNow 를 비밀번호 없이 연결"));
             Cli.Out("  fingerprint                   " + I18n.T("SSH 호스트 키 · TLS 인증서 지문"));
             Cli.Out("  log [-n 50]                   " + I18n.T("최근 활동"));
@@ -353,12 +356,18 @@ namespace ServerNow
         {
             string sub = a.Count < 1 ? "status" : a[0].ToLowerInvariant();
             // status: 종료 코드 0 = 켜짐, 1 = 꺼짐 (LauncherNow '수정' 이 읽음)
-            if (sub == "status") { Cli.Out(I18n.T("자동 실행") + ": " + OnOff(Sys.AutoStart)); return Sys.AutoStart ? 0 : 1; }
-            if (sub != "on" && sub != "off") { Cli.Err(I18n.F("알 수 없는 명령: {0}", a[0])); return 2; }
-            if (!Cli.NeedAdmin()) return 1;
-            bool on = sub == "on";
-            if (!Sys.SetAutoStart(on, out var err)) { Cli.Err(err); return 1; }
-            Cli.Out(I18n.T("자동 실행") + ": " + OnOff(on)); return 0;
+            if (sub == "status")
+            {
+                var m = Sys.AutoMode;
+                if (Cli.Json) Cli.JsonOut(MiniJson.O("on", m != "off", "mode", m));
+                else Cli.Out(I18n.T("자동 실행") + ": " + I18n.T(Sys.AutoModeLabel(m)));
+                return m != "off" ? 0 : 1;
+            }
+            string mode = sub == "on" || sub == "quiet" || sub == "task" ? "task" : sub == "uac" || sub == "prompt" ? "uac" : sub == "off" ? "off" : null;
+            if (mode == null) { Cli.Err(I18n.F("알 수 없는 명령: {0}", a[0])); return 2; }
+            if ((mode == "task" || Sys.TaskExists) && !Cli.NeedAdmin()) return 1;
+            if (!Sys.SetAutoMode(mode, out var err)) { Cli.Err(err); return 1; }
+            Cli.Out(I18n.T("자동 실행") + ": " + I18n.T(Sys.AutoModeLabel(mode))); return 0;
         }
 
         /// <summary>NowLink: 이 PC 의 ClientNow 를 비밀번호 없이 연결 (토큰은 이 PC(127.0.0.1)에서만 통함)</summary>
@@ -373,12 +382,7 @@ namespace ServerNow
                         var name = Cli.Opt(a, "--user");
                         var u = name != null ? c.Find(name) : c.Users.FirstOrDefault(x => x.Enabled);
                         if (u == null) { Cli.Err(name != null ? I18n.F("그런 사용자가 없습니다: {0}", name) : I18n.T("먼저 사용자를 만드세요 (ServerNow user add <이름>).")); return 1; }
-                        var b = new byte[32]; using (var g = System.Security.Cryptography.RandomNumberGenerator.Create()) g.GetBytes(b);
-                        string tok = "nl1." + Convert.ToBase64String(b).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-                        u.LinkHash = User.HashToken(tok); c.Save();
-                        string fp = ""; try { fp = Cert.Fingerprint(); } catch { }
-                        var o = MiniJson.O("name", "NowLink (" + I18n.T("이 PC") + ")", "proto", "now", "host", "127.0.0.1", "port", (double)c.NowPort, "user", u.Name,
-                            "token", tok, "fp", fp.Length > 0 ? "SHA256 " + fp : "", "server", c.ServerName, "enabled", c.Now);
+                        var o = Hub.NowLinkPair(u);
                         if (Cli.Json) Cli.JsonOut(o);
                         else
                         {
@@ -389,11 +393,10 @@ namespace ServerNow
                         return 0;
                     }
                 case "unpair": case "off":
-                    foreach (var u in c.Users) u.LinkHash = "";
-                    c.Save(); Cli.Out(I18n.T("NowLink 를 끊었습니다.")); return 0;
+                    Hub.NowLinkUnpair(); Cli.Out(I18n.T("NowLink 를 끊었습니다.")); return 0;
                 case "status":
                     {
-                        var u = c.Users.FirstOrDefault(x => x.LinkHash.Length > 0);
+                        var u = Hub.NowLinkUser;
                         if (Cli.Json) Cli.JsonOut(MiniJson.O("paired", u != null, "user", u?.Name));
                         else Cli.Out(u != null ? I18n.F("NowLink: 연결됨 (사용자 {0})", u.Name) : I18n.T("NowLink: 없음"));
                         return u != null ? 0 : 1;

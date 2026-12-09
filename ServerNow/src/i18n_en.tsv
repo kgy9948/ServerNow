@@ -454,3 +454,23 @@ SFTP 공개 키 로그인	SFTP public-key login
 로그인 실패 (공개 키)	Login failed (public key)
 로그인 ({0}, 공개 키 {1})	Login ({0}, public key {1})
 그런 사용자가 없습니다: {0}	No such user: {0}
+로그온할 때	At sign-in
+로그온할 때 자동 실행: quiet = 조용히 (작업 스케줄러, 관리자), uac = UAC 창으로 확인	Start at sign-in: quiet = silently (Task Scheduler, admin), uac = confirm with a UAC prompt
+조용히 실행 — 서비스처럼, UAC 창 없음 (권장)	Quietly — like a service, no UAC prompt (recommended)
+알림 — 로그온할 때 UAC 창으로 확인	Prompt — confirm with UAC at sign-in
+자동으로 실행하지 않음	Don't start automatically
+ClientNow 연결 (NowLink)	Connect ClientNow (NowLink)
+이 PC 의 ClientNow 가 비밀번호 없이 이 서버에 들어오게 합니다. 토큰은 이 PC 안에서만 통하고, 다시 만들면 옛것은 바로 무효가 됩니다.	Lets ClientNow on this PC sign in to this server without a password. The token only works on this PC, and making a new one cancels the old one right away.
+연결됨 — 사용자 {0}	Connected — user {0}
+아직 연결하지 않았습니다	Not connected yet
+들어올 사용자	Sign in as
+먼저 '사용자' 에서 사용자를 만드세요.	Create a user under 'Users' first.
+이 PC 의 ClientNow 에 연결	Connect ClientNow on this PC
+NowLink 파일로 저장…	Save as a NowLink file…
+파일로 저장…	Save to file…
+ClientNow 에 넣지 못했습니다.	Couldn't add it to ClientNow.
+연결했습니다. ClientNow 서버(프로토콜)가 꺼져 있으니 '한눈에' 에서 켜세요.	Connected. The ClientNow protocol is off — turn it on in 'Overview'.
+연결했습니다 — ClientNow 의 사이트에 '{0}' 이(가) 생겼습니다.	Connected — ClientNow now has a '{0}' site.
+NowLink 를 끊을까요? 이 PC 의 ClientNow 는 다시 연결할 때까지 이 서버에 비밀번호 없이 들어올 수 없습니다.	Disconnect NowLink? ClientNow on this PC will need a password until you connect again.
+NowLink 파일	NowLink file
+저장했습니다. 이 PC 의 ClientNow › 사이트 › '가져오기…' 로 넣으세요. 이 파일은 비밀번호와 같으니 넣은 뒤 지우세요.	Saved. Add it in ClientNow › Sites › 'Import…' on this PC. Treat the file like a password and delete it afterwards.

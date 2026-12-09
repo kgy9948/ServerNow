@@ -143,9 +143,34 @@ namespace ClientNow
         static string FilePath => System.IO.Path.Combine(Kit.DataDir, "sites.json");
         public static List<Site> All = new List<Site>();
 
+        /// <summary>NowLink 넣기 (ServerNow 'nowlink pair --json' 결과). 이 PC 의 옛 NowLink 사이트는 바꿈</summary>
+        public static Site ImportLink(string json)
+        {
+            var o = MiniJson.Parse(json);
+            var tok = MiniJson.Str(o, "token"); var host = MiniJson.Str(o, "host") ?? "127.0.0.1";
+            if (string.IsNullOrEmpty(tok)) throw new InvalidOperationException("NowLink 토큰이 없습니다 — ServerNow 에서 다시 연결하세요.");
+            var s = new Site { Name = MiniJson.Str(o, "name") ?? "NowLink", Proto = "now", Host = host, Port = (int)MiniJson.Num(o, 7980, "port"), User = MiniJson.Str(o, "user") ?? "", Link = true, SavePass = true };
+            s.Password = tok;
+            var fp = MiniJson.Str(o, "fp");
+            if (!string.IsNullOrEmpty(fp)) Trust.Set(Trust.Key("now", s.Host, s.RealPort), fp);
+            All.RemoveAll(x => (x.Link && x.IsLocal) || string.Equals(x.Name, s.Name, StringComparison.OrdinalIgnoreCase));
+            All.Insert(0, s); Save();
+            return s;
+        }
+        public static bool HasLocalLink => All.Any(x => x.Link && x.IsLocal && x.PassEnc.Length > 0);
+
+        static DateTime _loaded;
+        /// <summary>다른 프로그램(ServerNow · LauncherNow · CLI)이 sites.json 을 바꿨으면 다시 읽음</summary>
+        public static bool ReloadIfChanged()
+        {
+            try { if (File.Exists(FilePath) && File.GetLastWriteTimeUtc(FilePath) > _loaded) { Load(); return true; } } catch { }
+            return false;
+        }
+
         public static void Load()
         {
             All = new List<Site>();
+            try { _loaded = File.Exists(FilePath) ? File.GetLastWriteTimeUtc(FilePath) : DateTime.MinValue; } catch { }
             try
             {
                 if (!File.Exists(FilePath)) return;
@@ -165,6 +190,7 @@ namespace ClientNow
                 "pass", s.SavePass ? s.PassEnc : "", "savePass", s.SavePass, "parallel", (double)s.Parallel, "link", s.Link, "key", s.KeyFile)).ToList();
             Directory.CreateDirectory(Kit.DataDir);
             File.WriteAllText(FilePath, MiniJson.Write(a), new UTF8Encoding(false));
+            try { _loaded = File.GetLastWriteTimeUtc(FilePath); } catch { }
         }
         public static Site Find(string name) => All.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
     }

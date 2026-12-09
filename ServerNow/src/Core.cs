@@ -125,6 +125,20 @@ namespace NowNet
     /// <summary>프로토콜과 무관한 로그인 · 차단 · 세션 · 활동 기록</summary>
     public static class Hub
     {
+        /// <summary>NowLink 만들기: 이 PC 의 ClientNow 가 비밀번호 없이 들어오는 토큰 (사용자마다 하나, 다시 만들면 옛것은 무효)</summary>
+        public static object NowLinkPair(User u)
+        {
+            var c = Config;
+            var b = new byte[32]; using (var g = RandomNumberGenerator.Create()) g.GetBytes(b);
+            string tok = "nl1." + Convert.ToBase64String(b).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+            u.LinkHash = User.HashToken(tok); c.Save();
+            string fp = ""; try { fp = Cert.Fingerprint(); } catch { }
+            return MiniJson.O("name", "NowLink (" + I18n.T("이 PC") + ")", "proto", "now", "host", "127.0.0.1", "port", (double)c.NowPort, "user", u.Name,
+                "token", tok, "fp", fp.Length > 0 ? "SHA256 " + fp : "", "server", c.ServerName, "enabled", c.Now);
+        }
+        public static User NowLinkUser => Config.Users.FirstOrDefault(x => x.LinkHash.Length > 0);
+        public static void NowLinkUnpair() { foreach (var u in Config.Users) u.LinkHash = ""; Config.Save(); }
+
         public static ServerConfig Config = new ServerConfig();
 
         // ── 로그인 (성공한 비밀번호는 5분 동안 캐시: WebDAV 는 요청마다 인증) ──

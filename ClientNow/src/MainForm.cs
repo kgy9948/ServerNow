@@ -4,6 +4,7 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -38,6 +39,7 @@ namespace ClientNow
             if (_local == null) _local = Kit.Get("local.dir", Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
             if (_local.Length > 0 && !Directory.Exists(_local)) _local = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             Trust.Ask = AskTrust;
+            Activated += (s, e) => { if (Sites.ReloadIfChanged() && Page == "sites") RefreshPage(); };
             _tick.Tick += (s, e) => { if (Visible) _onTick?.Invoke(); };
             _tick.Start();
             FormClosed += (s, e) => _tick.Dispose();
@@ -642,7 +644,9 @@ namespace ClientNow
             var edit = new TButton("편집…", BtnKind.Normal, "");
             var dup = new TButton("복제", BtnKind.Normal, "");
             var del = new TButton("지우기", BtnKind.Danger, "");
-            var tools = L.Row(conn, add, edit, dup, del); tools.Margin = new Padding(0, 0, 0, T.Dpi(10));
+            var imp = new TButton("가져오기…", BtnKind.Normal, "");
+            var link = new TButton("이 PC 의 ServerNow 연결", BtnKind.Normal, "");
+            var tools = L.Row(conn, add, edit, dup, del, imp, link); tools.Margin = new Padding(0, 0, 0, T.Dpi(10));
             head.Controls.Add(tools);
             var list = new TList { Sortable = true };
             list.Col("이름", 180).Col("프로토콜", 170).Col("주소", 380).Col("비밀번호", 100);
@@ -658,6 +662,33 @@ namespace ClientNow
             Site Sel() => list.SelectedRows.FirstOrDefault()?.Tag as Site ?? (Sites.All.Count == 1 ? Sites.All[0] : null);
             Site Need() { var s = Sel(); if (s == null) Dialogs.Info(this, "사이트를 고르세요."); return s; }
             conn.Click += (s, e) => { var x = Need(); if (x != null) Connect(x.Clone()); };
+            // NowLink 파일 (ServerNow 설정 › 'ClientNow 연결' 에서 저장한 것)
+            imp.Click += (s, e) =>
+            {
+                using (var d = new OpenFileDialog { Filter = I18n.T("NowLink 파일") + " (*.json)|*.json", Title = I18n.T("NowLink 가져오기") })
+                {
+                    if (d.ShowDialog(this) != DialogResult.OK) return;
+                    try { var x = Sites.ImportLink(File.ReadAllText(d.FileName, Encoding.UTF8)); Fill(); Banner(I18n.F("저장함: {0} → {1}", x.Name, x.Url), ("닫기", () => Banner(null), false)); }
+                    catch (Exception ex) { Dialogs.Error(this, I18n.T(ex.Message)); }
+                }
+            };
+            // 이 PC 의 ServerNow 에 NowLink 를 만들게 하고 바로 넣기 (비밀번호 없이, 이 PC(127.0.0.1)에서만 통함)
+            link.Click += async (s, e) =>
+            {
+                string srv = NowNet.NowPair.FindExe("ServerNow");
+                if (srv == null) { Dialogs.Info(this, "이 PC 에서 ServerNow 를 찾지 못했습니다. ServerNow 를 설치하거나, ServerNow 설정의 'ClientNow 연결' 에서 파일로 저장해 '가져오기…' 로 넣으세요."); return; }
+                link.Enabled = false;
+                string json = null; int code = -1;
+                await Task.Run(() => code = Kit.Run(srv, "nowlink pair --json", out json, 30000));
+                link.Enabled = true;
+                try
+                {
+                    if (code != 0) throw new InvalidOperationException((json ?? "").Trim().Length > 0 ? json.Trim() : I18n.T("ServerNow 가 NowLink 를 만들지 못했습니다."));
+                    var x = Sites.ImportLink(json.Substring(json.IndexOf('{')));
+                    Fill(); Banner(I18n.F("이 PC 의 ServerNow 와 연결했습니다: {0}", x.Name), ("연결", () => { Banner(null); Connect(x.Clone()); }, true), ("닫기", () => Banner(null), false));
+                }
+                catch (Exception ex) { Dialogs.Error(this, I18n.T(ex.Message)); }
+            };
             list.RowActivated += r => Connect(((Site)r.Tag).Clone());
             add.Click += (s, e) => { var x = new Site { Parallel = (int)Kit.GetNum("parallel", 4) }; if (EditSite(x, true)) Fill(); };
             edit.Click += (s, e) => { var x = Need(); if (x != null && EditSite(x, false)) Fill(); };

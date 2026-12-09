@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using NowKit;
@@ -582,17 +583,76 @@ namespace ServerNow
             f.Controls.Add(sc);
 
             var rc = new TCard("실행");
-            var auto = new TCheck("Windows 에 로그온하면 알림 영역에서 자동으로 시작") { Checked = !_demo && Sys.AutoStart };
-            auto.CheckedChanged += (s, e) => { if (!Sys.SetAutoStart(auto.Checked, out var err)) Dialogs.Error(this, err); };
+            string am = _demo ? "task" : Sys.AutoMode;
+            var auto = new TCombo(340, Sys.AutoModes.Select(m => (object)I18n.T(Sys.AutoModeLabel(m))).ToArray()) { SelectedIndex = Math.Max(0, Array.IndexOf(Sys.AutoModes, am)) };
+            auto.SelectedIndexChanged += (s, e) =>
+            {
+                if (_demo) return;
+                if (!Sys.SetAutoMode(Sys.AutoModes[auto.SelectedIndex], out var err)) { Dialogs.Error(this, err); auto.SelectedIndex = Math.Max(0, Array.IndexOf(Sys.AutoModes, Sys.AutoMode)); }
+            };
             var tr = new TCheck("창을 닫아도 알림 영역에서 서버 계속 실행") { Checked = TrayOn };
             tr.CheckedChanged += (s, e) => Kit.Set("tray", tr.Checked);
             var disc = new TCheck("같은 네트워크의 ClientNow 가 이 서버를 찾을 수 있게") { Checked = c.Discovery };
             disc.CheckedChanged += (s, e) => { c.Discovery = disc.Checked; c.Save(); Servers.Apply(); };
             var nm = new TInput(260); nm.Box.Text = c.ServerName;
             nm.Box.Leave += (s, e) => { if (nm.Box.Text.Trim().Length > 0 && nm.Box.Text.Trim() != c.ServerName) { c.ServerName = nm.Box.Text.Trim(); c.Save(); } };
-            Full(rc, auto); Full(rc, tr); Full(rc, disc);
+            Row(rc, "로그온할 때", auto);
+            Full(rc, tr); Full(rc, disc);
             Row(rc, "서버 이름 (ClientNow 에 보임)", nm);
             f.Controls.Add(rc);
+
+            // ── NowLink: 이 PC 의 ClientNow 를 비밀번호 없이 (토큰은 이 PC(127.0.0.1)에서만 통함) ──
+            var lk = new TCard("ClientNow 연결 (NowLink)", "이 PC 의 ClientNow 가 비밀번호 없이 이 서버에 들어오게 합니다. 토큰은 이 PC 안에서만 통하고, 다시 만들면 옛것은 바로 무효가 됩니다.");
+            var linked = _demo ? Hub.Config.Users.FirstOrDefault() : Hub.NowLinkUser;
+            string cli = _demo ? "ClientNow.exe" : NowPair.FindExe("ClientNow");
+            Full(lk, L.Text(linked != null ? I18n.F("연결됨 — 사용자 {0}", linked.Name) : I18n.T("아직 연결하지 않았습니다"), false, 760));
+            var users = c.Users.Where(u => u.Enabled).ToList();
+            var who = new TCombo(200, users.Select(u => (object)u.Name).ToArray());
+            if (users.Count > 0) who.SelectedIndex = Math.Max(0, users.IndexOf(linked));
+            Row(lk, "들어올 사용자", users.Count > 0 ? (Control)who : L.Text("먼저 '사용자' 에서 사용자를 만드세요.", true));
+            var mk = new TButton(cli != null ? "이 PC 의 ClientNow 에 연결" : "NowLink 파일로 저장…", BtnKind.Primary, "");
+            var save = new TButton("파일로 저장…", BtnKind.Normal, "");
+            var un = new TButton("끊기", BtnKind.Danger, "");
+            mk.Enabled = save.Enabled = users.Count > 0; un.Enabled = linked != null;
+            string Json(User u) => MiniJson.Write(Hub.NowLinkPair(u));
+            mk.Click += async (s, e) =>
+            {
+                if (_demo || users.Count == 0) return;
+                var u = users[who.SelectedIndex];
+                if (cli == null) { SaveLink(u); return; }
+                string tmp = Path.Combine(Path.GetTempPath(), "nowlink-" + Guid.NewGuid().ToString("N") + ".json");
+                int code = -1; string outp = null;
+                try
+                {
+                    File.WriteAllText(tmp, Json(u), new UTF8Encoding(false));
+                    mk.Enabled = false;
+                    await Task.Run(() => code = Kit.Run(cli, "sites import " + Kit.Quote(tmp), out outp, 30000));
+                }
+                finally { try { File.Delete(tmp); } catch { } mk.Enabled = true; }
+                if (code != 0) { Dialogs.Error(this, I18n.T("ClientNow 에 넣지 못했습니다.") + "\n" + (outp ?? "").Trim()); return; }
+                if (!c.Now) Banner(I18n.T("연결했습니다. ClientNow 서버(프로토콜)가 꺼져 있으니 '한눈에' 에서 켜세요."), ("닫기", () => Banner(null), false));
+                else Banner(I18n.F("연결했습니다 — ClientNow 의 사이트에 '{0}' 이(가) 생겼습니다.", "NowLink"), ("닫기", () => Banner(null), false));
+                RefreshPage();
+            };
+            save.Click += (s, e) => { if (!_demo && users.Count > 0) SaveLink(users[who.SelectedIndex]); };
+            un.Click += (s, e) =>
+            {
+                if (_demo || !Dialogs.Confirm(this, "NowLink 를 끊을까요? 이 PC 의 ClientNow 는 다시 연결할 때까지 이 서버에 비밀번호 없이 들어올 수 없습니다.", "끊기", "취소", true)) return;
+                Hub.NowLinkUnpair(); RefreshPage();
+            };
+            void SaveLink(User u)
+            {
+                using (var d = new SaveFileDialog { FileName = "nowlink.json", Filter = I18n.T("NowLink 파일") + " (*.json)|*.json" })
+                {
+                    if (d.ShowDialog(this) != DialogResult.OK) return;
+                    File.WriteAllText(d.FileName, Json(u), new UTF8Encoding(false));
+                    Banner(I18n.T("저장했습니다. 이 PC 의 ClientNow › 사이트 › '가져오기…' 로 넣으세요. 이 파일은 비밀번호와 같으니 넣은 뒤 지우세요."), ("닫기", () => Banner(null), false));
+                    RefreshPage();
+                }
+            }
+            var bar = cli != null ? L.Row(mk, save, un) : L.Row(mk, un);
+            Full(lk, bar);
+            f.Controls.Add(lk);
         }
 
         // ═══════════ 스크린샷용 ═══════════

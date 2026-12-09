@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Management;
 using System.Text;
+using Microsoft.Win32;
 using NowKit;
 
 namespace NowNet
@@ -15,14 +16,30 @@ namespace NowNet
         public const string Rule = "ServerNow";
 
         // ───── 자동 실행 ─────
-        public static bool AutoStart
-        {
-            get => Kit.Run("schtasks.exe", "/Query /TN \"" + Task + "\"", out _, 15000) == 0;
-        }
-        public static bool SetAutoStart(bool on, out string err)
+        //   task = 조용히: 작업 스케줄러 (가장 높은 권한, 로그온 20초 뒤) — UAC 창 없음
+        //   uac  = 알림: HKCU Run → 로그온할 때 UAC 창으로 관리자 권한 요청 (취소하면 조용히 끝)
+        const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run", RunName = "ServerNow";
+        public static readonly string[] AutoModes = { "off", "task", "uac" };
+        public static string AutoModeLabel(string m) => m == "task" ? "조용히 실행 — 서비스처럼, UAC 창 없음 (권장)" : m == "uac" ? "알림 — 로그온할 때 UAC 창으로 확인" : "자동으로 실행하지 않음";
+        public static bool TaskExists => Kit.Run("schtasks.exe", "/Query /TN \"" + Task + "\"", out _, 15000) == 0;
+        static bool RunExists { get { try { using (var k = Registry.CurrentUser.OpenSubKey(RunKey)) return k?.GetValue(RunName) is string s && s.IndexOf(Kit.ExePath, StringComparison.OrdinalIgnoreCase) >= 0; } catch { return false; } } }
+        public static string AutoMode => TaskExists ? "task" : RunExists ? "uac" : "off";
+        public static bool AutoStart => AutoMode != "off";
+        public static bool SetAutoStart(bool on, out string err) => SetAutoMode(on ? "task" : "off", out err);
+
+        /// <summary>자동 실행 방식 바꾸기. 작업 스케줄러는 관리자 권한 필요 (ServerNow 창 · 관리자 터미널)</summary>
+        public static bool SetAutoMode(string mode, out string err)
         {
             err = null; string o;
-            int c = on
+            try
+            {
+                using (var k = Registry.CurrentUser.CreateSubKey(RunKey))
+                    if (mode == "uac") k.SetValue(RunName, "\"" + Kit.ExePath + "\" --tray"); else k.DeleteValue(RunName, false);
+            }
+            catch (Exception ex) { err = ex.Message; return false; }
+            bool want = mode == "task", has = TaskExists;
+            if (want == has) return true;
+            int c = want
                 ? Kit.Run("schtasks.exe", "/Create /F /TN \"" + Task + "\" /SC ONLOGON /RL HIGHEST /DELAY 0000:20 /TR \"\\\"" + Kit.ExePath + "\\\" --tray\"", out o, 20000)
                 : Kit.Run("schtasks.exe", "/Delete /F /TN \"" + Task + "\"", out o, 20000);
             if (c != 0) err = (o ?? "").Trim();

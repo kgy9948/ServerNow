@@ -450,3 +450,11 @@ EC 키의 곡선을 알 수 없습니다.	Unknown curve in the EC key.
 ssh-agent 가 서명을 거절했습니다.	ssh-agent refused to sign.
 (자동: ssh-agent · .ssh\\id_ed25519 …)	(automatic: ssh-agent, .ssh\\id_ed25519 …)
 SFTP 키 파일 (비워 두면 ssh-agent 와 기본 키를 먼저 써 보고, 안 되면 비밀번호)	SFTP key file (leave empty to try ssh-agent and default keys first, then the password)
+가져오기…	Import…
+이 PC 의 ServerNow 연결	Connect ServerNow on this PC
+NowLink 파일	NowLink file
+NowLink 가져오기	Import NowLink
+이 PC 에서 ServerNow 를 찾지 못했습니다. ServerNow 를 설치하거나, ServerNow 설정의 'ClientNow 연결' 에서 파일로 저장해 '가져오기…' 로 넣으세요.	ServerNow wasn't found on this PC. Install ServerNow, or save a file from 'Connect ClientNow' in ServerNow's settings and add it with 'Import…'.
+ServerNow 가 NowLink 를 만들지 못했습니다.	ServerNow couldn't create a NowLink.
+이 PC 의 ServerNow 와 연결했습니다: {0}	Connected to ServerNow on this PC: {0}
+NowLink 토큰이 없습니다 — ServerNow 에서 다시 연결하세요.	No NowLink token — connect again from ServerNow.
