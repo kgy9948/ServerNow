@@ -1,5 +1,11 @@
 # 변경 내역
 
+## 1.1.0 — 2026-12-09
+- ServerNow: 로그온할 때 자동 실행을 조용히(서비스처럼, UAC 창 없음) / UAC 창으로 확인 중에서 고름 (CLI: servernow autostart quiet|uac|off)
+- ServerNow: 설정 › 'ClientNow 연결 (NowLink)' — 이 PC 의 ClientNow 에 버튼 한 번으로 연결, 파일로 저장, 끊기
+- ClientNow: 여러 서버에 동시에 연결 (탭), 두 창(커맨더) / 한 창(탐색기) 보기
+- ClientNow: 사이트 › '가져오기…' · '이 PC 의 ServerNow 연결', 다른 프로그램이 바꾼 사이트 목록 다시 읽기
+
 ## 1.0.0 — 2026-12-09
 처음 공개 (ServerNow · ClientNow).
 
