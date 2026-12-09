@@ -16,6 +16,8 @@
 - 로그온할 때 자동 실행: 조용히(서비스처럼, UAC 창 없음) / UAC 창으로 확인 (`servernow autostart quiet|uac|off`)
 - 설정 › ClientNow 연결 (NowLink): 이 PC 의 ClientNow 에 버튼 한 번으로 연결 · 파일로 저장 · 끊기
 - 같은 네트워크의 ClientNow 가 자동으로 찾음 (UDP 7981)
+- **웹 (브라우저)**: 사용자는 탐색기처럼 파일 보기 · 올리기 · 받기 · ZIP · 미리 보기, 관리자는 서버 · 사용자 · 접속 · 활동 · 설정 · 트래픽 제한을 웹에서 모두 관리 (HTTPS 선택)
+- **트래픽 · 리소스 제한**: 제한 없음 · 균형 · 절약 · 직접 설정 — 속도(전체 · 연결당 · 사용자당), 동시 연결 수, CPU 우선순위, 효율 모드, 사용자별 따로
 - SFTP 공개 키 로그인: 사용자마다 authorized_keys 형식의 키 등록 (Ed25519 · ECDSA · RSA-SHA2). ClientNow 는 ssh-agent · ~/.ssh 기본 키 · 키 파일(OpenSSH · PEM · PKCS#8)을 먼저 써 보고 안 되면 비밀번호
 - NowLink: LauncherNow 의 '앱 연결' 한 번으로 이 PC 의 ClientNow 에 비밀번호 없이 등록 (토큰은 이 PC(127.0.0.1)에서만 통함)
 
