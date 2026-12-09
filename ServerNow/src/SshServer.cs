@@ -144,24 +144,53 @@ namespace NowNet
             string name = r.Text(), svc = r.Ascii(), method = r.Ascii();
             if (_user != null) return; // 이미 인증됨 → 무시
             if (svc != "ssh-connection") { T.Disconnect(7, "service not available"); return; }
+            User u = null; string how = "";
             if (method == "password")
             {
                 bool change = r.Bool(); string pw = r.Text();
-                var u = change ? null : Hub.Login(name, pw, Ep?.Address, "SFTP");
-                if (u != null)
+                u = change ? null : Hub.Login(name, pw, Ep?.Address, "SFTP");
+            }
+            else if (method == "publickey")
+            {
+                // RFC 4252 7: 서명 없으면 "이 키 받나요?" → PK_OK, 있으면 세션 ID 위에 서명 확인
+                bool signed = r.Bool(); string alg = r.Ascii(); var blob = r.Str();
+                if (!signed)
                 {
-                    _user = u; _fs = u.Fs();
-                    _authTimer?.Dispose();
-                    _sess = Hub.Open("SFTP", Ep, () => T.Disconnect(11, "disconnected by administrator"));
-                    _sess.User = u.Name;
-                    Hub.Event("SFTP", u.Name, Ep, "로그인 (" + ShortVer(T.PeerVersion) + ")");
-                    T.Send(new SshWriter(Msg.UserauthSuccess));
-                    return;
+                    if (Hub.LoginKey(name, blob, true, false, Ep?.Address, "SFTP") != null) { T.Send(new SshWriter(Msg.UserauthPkOk).Str(alg).Str(blob)); return; }
                 }
+                else
+                {
+                    var sig = r.Str();
+                    var data = new SshWriter().Str(T.SessionId).Byte(Msg.UserauthRequest).Str(name).Str(svc).Str("publickey").Bool(true).Str(alg).Str(blob).ToArray();
+                    bool ok; try { ok = AlgFits(alg, blob) && new SshReader(sig).Ascii() == alg && HostKey.Verify(blob, sig, data); } catch { ok = false; }
+                    u = Hub.LoginKey(name, blob, false, ok, Ep?.Address, "SFTP");
+                    how = ", 공개 키 " + HostKey.KeyType(blob);
+                }
+            }
+            else if (method != "none") { T.Send(new SshWriter(Msg.UserauthFailure).Str(Methods).Bool(false)); return; }
+            if (u != null)
+            {
+                _user = u; _fs = u.Fs();
+                _authTimer?.Dispose();
+                _sess = Hub.Open("SFTP", Ep, () => T.Disconnect(11, "disconnected by administrator"));
+                _sess.User = u.Name;
+                Hub.Event("SFTP", u.Name, Ep, "로그인 (" + ShortVer(T.PeerVersion) + how + ")");
+                T.Send(new SshWriter(Msg.UserauthSuccess));
+                return;
+            }
+            if (method != "none")
+            {
                 if (++_fails >= 6 || Hub.IsBanned(Ep?.Address)) { T.Disconnect(14, "too many authentication failures"); return; }
                 Thread.Sleep(600);
             }
-            T.Send(new SshWriter(Msg.UserauthFailure).Str("password").Bool(false));
+            T.Send(new SshWriter(Msg.UserauthFailure).Str(Methods).Bool(false));
+        }
+        const string Methods = "publickey,password";
+        /// <summary>서명 알고리즘이 키 종류와 맞는지 (ssh-rsa 는 SHA-1 이라 받지 않음)</summary>
+        static bool AlgFits(string alg, byte[] blob)
+        {
+            var t = new SshReader(blob).Ascii();
+            return t == "ssh-rsa" ? alg == "rsa-sha2-256" || alg == "rsa-sha2-512" : alg == t && (t == "ssh-ed25519" || t.StartsWith("ecdsa-sha2-nistp"));
         }
         static string ShortVer(string v) => v == null ? "" : v.StartsWith("SSH-2.0-") ? v.Substring(8) : v;
 

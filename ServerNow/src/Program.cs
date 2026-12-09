@@ -91,6 +91,7 @@ namespace ServerNow
             Cli.Out("  user list                     " + I18n.T("사용자 목록"));
             Cli.Out("  user add <name> [--password P] [--path DIR] [--write]");
             Cli.Out("  user del|passwd|enable|disable <name>");
+            Cli.Out("  user key <name> list|add <file.pub>|del <n>   " + I18n.T("SFTP 공개 키 로그인"));
             Cli.Out("  mount add <user> <path> [--name N] [--write]   " + I18n.T("사용자에게 폴더 공유"));
             Cli.Out("  mount del <user> <name>");
             Cli.Out("  set <key> <value>             sftp|ftp|dav|now|discovery|lan-only|ftp-tls-required|dav-tls on|off,");
@@ -228,12 +229,46 @@ namespace ServerNow
                 case "passwd": case "password":
                     if (u0 == null) { Cli.Err(I18n.F("없는 사용자: {0}", name)); return 1; }
                     u0.SetPassword(NewPassword(a)); c.Save(); Cli.Out(I18n.T("비밀번호를 바꿨습니다.")); return 0;
+                case "key": case "keys":
+                    {
+                        if (u0 == null) { Cli.Err(I18n.F("없는 사용자: {0}", name)); return 1; }
+                        string op = a.Count > 0 ? a[0].ToLowerInvariant() : "list"; if (a.Count > 0) a.RemoveAt(0);
+                        if (op == "list" || op == "ls")
+                        {
+                            if (Cli.Json) { Cli.JsonOut(u0.Keys.Select(k => (object)MiniJson.O("key", k, "fp", NowNet.Ssh.HostKey.Fingerprint(User.KeyBlob(k)))).ToList()); return 0; }
+                            if (u0.Keys.Count == 0) { Cli.Out(I18n.T("공개 키가 없습니다.")); return 0; }
+                            for (int i = 0; i < u0.Keys.Count; i++) { var kb = User.KeyBlob(u0.Keys[i]); Cli.Out((i + 1) + "  " + NowNet.Ssh.HostKey.KeyType(kb) + "  " + NowNet.Ssh.HostKey.Fingerprint(kb) + "  " + Comment(u0.Keys[i])); }
+                            return 0;
+                        }
+                        if (op == "add")
+                        {
+                            if (a.Count == 0) { Cli.Err("user key <name> add <file.pub | \"ssh-ed25519 AAAA…\">"); return 2; }
+                            var src = string.Join(" ", a);
+                            var lines = File.Exists(src) ? File.ReadAllLines(src).ToList() : new List<string> { src };
+                            int n = 0;
+                            foreach (var l in lines.Select(x => x.Trim()).Where(x => x.Length > 0 && !x.StartsWith("#")))
+                            {
+                                var kb = User.KeyBlob(l);
+                                if (kb == null) { Cli.Err(I18n.F("공개 키 형식이 아닙니다: {0}", l.Length > 40 ? l.Substring(0, 40) + "…" : l)); return 1; }
+                                if (u0.HasKey(kb)) continue;
+                                u0.Keys.Add(l); n++;
+                            }
+                            c.Save(); Cli.Out(I18n.F("공개 키 {0}개를 더했습니다.", n)); return 0;
+                        }
+                        if (op == "del" || op == "rm" || op == "remove")
+                        {
+                            if (a.Count == 0 || !int.TryParse(a[0], out var idx) || idx < 1 || idx > u0.Keys.Count) { Cli.Err(I18n.T("지울 키 번호를 주세요 (user key <name> list).")); return 2; }
+                            u0.Keys.RemoveAt(idx - 1); c.Save(); Cli.Out(I18n.T("지웠습니다.")); return 0;
+                        }
+                        Cli.Err(I18n.F("알 수 없는 명령: {0}", op)); return 2;
+                    }
                 case "enable": case "disable":
                     if (u0 == null) { Cli.Err(I18n.F("없는 사용자: {0}", name)); return 1; }
                     u0.Enabled = sub == "enable"; c.Save(); Cli.Out(OnOff(u0.Enabled)); return 0;
                 default: Cli.Err(I18n.F("알 수 없는 명령: {0}", sub)); return 2;
             }
         }
+        static string Comment(string line) { var p = line.Split(new[] { ' ' }, 3, StringSplitOptions.RemoveEmptyEntries); return p.Length > 2 ? p[2] : ""; }
         public static bool ValidName(string n) => n.Length >= 1 && n.Length <= 32 && n.All(ch => char.IsLetterOrDigit(ch) && ch < 128 || ch == '.' || ch == '_' || ch == '-');
         public static string MountName(string path)
         {
@@ -394,6 +429,9 @@ namespace ServerNow
             var epub = Un("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a");
             var esig = Un("e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b");
             Check("Ed25519 RFC8032", Ed25519.Verify(epub, esig, new byte[0]));
+            var eseed = Un("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60");
+            Check("Ed25519 pubkey", Hex(Ed25519.PublicKey(eseed)) == Hex(epub));
+            Check("Ed25519 sign RFC8032", Hex(Ed25519.Sign(eseed, new byte[0])) == Hex(esig));
             esig[3] ^= 1; Check("Ed25519 forged rejected", !Ed25519.Verify(epub, esig, new byte[0]));
             var sw = System.Diagnostics.Stopwatch.StartNew(); bool all = true;
             for (int i = 0; i < 20; i++) { var (ek, dk) = MlKem768.KeyGen(); var (k1, ct) = MlKem768.Encaps(ek); all &= Hex(MlKem768.Decaps(dk, ct)) == Hex(k1); if (i == 0) { ct[5] ^= 1; all &= Hex(MlKem768.Decaps(dk, ct)) != Hex(k1); } }

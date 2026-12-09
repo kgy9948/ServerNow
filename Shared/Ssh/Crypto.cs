@@ -248,6 +248,34 @@ namespace NowNet.Ssh
             return (x, y, 1, M(x * y));
         }
 
+        static byte[] Encode((BigInteger X, BigInteger Y, BigInteger Z, BigInteger T) p)
+        {
+            var zi = Inv(p.Z); var x = M(p.X * zi); var y = M(p.Y * zi);
+            var b = y.ToByteArray(); var r = new byte[32]; Array.Copy(b, r, Math.Min(32, b.Length));
+            if (!x.IsEven) r[31] |= 0x80;
+            return r;
+        }
+        static byte[] Sha512(params byte[][] parts) { using (var s = SHA512.Create()) return s.ComputeHash(parts.SelectMany(x => x).ToArray()); }
+
+        /// <summary>32바이트 시드 → 공개 키</summary>
+        public static byte[] PublicKey(byte[] seed)
+        {
+            var h = Sha512(seed); h[0] &= 248; h[31] &= 127; h[31] |= 64;
+            return Encode(Mul(Le(h, 0, 32), B));
+        }
+        /// <summary>서명 (RFC 8032) — 클라이언트 공개 키 로그인용</summary>
+        public static byte[] Sign(byte[] seed, byte[] msg)
+        {
+            var h = Sha512(seed); h[0] &= 248; h[31] &= 127; h[31] |= 64;
+            var a = Le(h, 0, 32); var pub = Encode(Mul(a, B));
+            var r = Le(Sha512(h.Skip(32).Take(32).ToArray(), msg), 0, 64) % L;
+            var R = Encode(Mul(r, B));
+            var k = Le(Sha512(R, pub, msg), 0, 64) % L;
+            var s = (r + k * a) % L;
+            var sb = s.ToByteArray(); var S = new byte[32]; Array.Copy(sb, S, Math.Min(32, sb.Length));
+            return R.Concat(S).ToArray();
+        }
+
         public static bool Verify(byte[] pub, byte[] sig, byte[] msg)
         {
             if (pub.Length != 32 || sig.Length != 64) return false;

@@ -22,6 +22,17 @@ namespace NowNet
         public string LastLogin = "";
         /// <summary>NowLink: 이 PC 의 ClientNow 가 비밀번호 없이 들어오는 토큰의 SHA-256 (이 PC 에서만 통함)</summary>
         public string LinkHash = "";
+        /// <summary>SFTP 공개 키 로그인: OpenSSH authorized_keys 한 줄씩 ("ssh-ed25519 AAAA… 이름")</summary>
+        public List<string> Keys = new List<string>();
+        public static byte[] KeyBlob(string line)
+        {
+            var p = (line ?? "").Trim().Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+            for (int i = 0; i < p.Length; i++)
+                if (p[i].StartsWith("ssh-") || p[i].StartsWith("ecdsa-"))
+                    try { return i + 1 < p.Length ? Convert.FromBase64String(p[i + 1]) : null; } catch { return null; }
+            return null;
+        }
+        public bool HasKey(byte[] blob) => blob != null && Keys.Any(k => { var b = KeyBlob(k); return b != null && b.SequenceEqual(blob); });
         public static string HashToken(string t) { using (var h = SHA256.Create()) return Convert.ToBase64String(h.ComputeHash(Encoding.UTF8.GetBytes(t ?? ""))); }
 
         public void SetPassword(string pw)
@@ -82,6 +93,7 @@ namespace NowNet
                         Name = MiniJson.Str(uo, "name") ?? "", Salt = MiniJson.Str(uo, "salt") ?? "", Hash = MiniJson.Str(uo, "hash") ?? "",
                         Iter = (int)MiniJson.Num(uo, 60000, "iter"), Enabled = MiniJson.Bool(uo, true, "enabled"), LastLogin = MiniJson.Str(uo, "lastLogin") ?? "", LinkHash = MiniJson.Str(uo, "link") ?? ""
                     };
+                    foreach (var ko in MiniJson.Arr(MiniJson.Get(uo, "keys")) ?? new List<object>()) if (ko is string ks && User.KeyBlob(ks) != null) u.Keys.Add(ks.Trim());
                     foreach (var mo in MiniJson.Arr(MiniJson.Get(uo, "mounts")) ?? new List<object>())
                         u.Mounts.Add(new Mount { Name = MiniJson.Str(mo, "name") ?? "", Path = MiniJson.Str(mo, "path") ?? "", Write = MiniJson.Bool(mo, false, "write") });
                     if (u.Name != "") c.Users.Add(u);
@@ -96,7 +108,7 @@ namespace NowNet
             var o = MiniJson.O("sftp", Sftp, "ftp", Ftp, "dav", Dav, "now", Now, "discovery", Discovery, "lanOnly", LanOnly, "ftpTlsRequired", FtpTlsRequired, "davTls", DavTls,
                 "sftpPort", (double)SftpPort, "ftpPort", (double)FtpPort, "davPort", (double)DavPort, "nowPort", (double)NowPort, "pasvMin", (double)PasvMin, "pasvMax", (double)PasvMax,
                 "serverName", ServerName,
-                "users", Users.Select(u => (object)MiniJson.O("name", u.Name, "salt", u.Salt, "hash", u.Hash, "iter", (double)u.Iter, "enabled", u.Enabled, "lastLogin", u.LastLogin, "link", u.LinkHash,
+                "users", Users.Select(u => (object)MiniJson.O("name", u.Name, "salt", u.Salt, "hash", u.Hash, "iter", (double)u.Iter, "enabled", u.Enabled, "lastLogin", u.LastLogin, "link", u.LinkHash, "keys", u.Keys.Select(k => (object)k).ToList(),
                     "mounts", u.Mounts.Select(m => (object)MiniJson.O("name", m.Name, "path", m.Path, "write", m.Write)).ToList())).ToList());
             lock (L)
             {
@@ -147,6 +159,19 @@ namespace NowNet
                 u.LastLogin = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
                 ThreadPool.QueueUserWorkItem(_ => { try { Config.Save(); } catch { } });
             }
+            return u;
+        }
+        /// <summary>공개 키 로그인. probe = 서명 없이 "이 키 받나요?" 물어보기 (실패로 세지 않음)</summary>
+        public static User LoginKey(string name, byte[] blob, bool probe, bool sigOk, IPAddress ip, string proto)
+        {
+            if (IsBanned(ip)) return null;
+            var u = Config.Find(name ?? "");
+            bool ok = u != null && u.Enabled && u.HasKey(blob);
+            if (probe) return ok ? u : null;
+            if (!ok || !sigOk) { Fail(ip); Event(proto, name, ip, "로그인 실패 (공개 키)"); return null; }
+            lock (Fails) Fails.Remove(ip?.ToString() ?? "");
+            u.LastLogin = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+            ThreadPool.QueueUserWorkItem(_ => { try { Config.Save(); } catch { } });
             return u;
         }
         static DateTime Parse(string s) => DateTime.TryParse(s, out var d) ? d : DateTime.MinValue;

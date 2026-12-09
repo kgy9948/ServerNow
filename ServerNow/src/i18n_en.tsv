@@ -445,3 +445,12 @@ NowLink 를 끊었습니다.	NowLink removed.
 NowLink: 연결됨 (사용자 {0})	NowLink: paired (user {0})
 NowLink: 없음	NowLink: none
 이 PC 의 ClientNow 를 비밀번호 없이 연결	Connect ClientNow on this PC without a password
+SFTP 공개 키 (선택 · id_ed25519.pub 내용을 한 줄에 하나씩, 비밀번호 없이 로그인)	SFTP public keys (optional; paste id_ed25519.pub contents one per line to sign in without a password)
+공개 키 형식이 아닙니다: {0}	Not a public key: {0}
+공개 키가 없습니다.	No public keys.
+공개 키 {0}개를 더했습니다.	Added {0} public keys.
+지울 키 번호를 주세요 (user key <name> list).	Give the number of the key to delete (user key <name> list).
+SFTP 공개 키 로그인	SFTP public-key login
+로그인 실패 (공개 키)	Login failed (public key)
+로그인 ({0}, 공개 키 {1})	Login ({0}, public key {1})
+그런 사용자가 없습니다: {0}	No such user: {0}

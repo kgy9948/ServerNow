@@ -119,7 +119,7 @@ namespace ClientNow
             }
             pw = pw ?? s.Password;
             bool needUser = (s.Proto == "sftp" || s.Proto == "now") && s.User.Length == 0;
-            bool needPw = pw == null && (s.User.Length > 0 || needUser) && s.Proto != "smb";
+            bool needPw = pw == null && (s.User.Length > 0 || needUser) && s.Proto != "smb" && !(s.Proto == "sftp" && !needUser && SshKeys.Likely(s.KeyFile));
             if (needUser || needPw)
             {
                 var r = Login(s, out pw);
@@ -692,7 +692,7 @@ namespace ClientNow
         bool EditSite(Site s, bool isNew)
         {
             var t = T.Cur;
-            TInput name = null, host = null, user = null, pw = null, path = null, local = null; TCombo proto = null; TNumber port = null, par = null; TCheck save = null;
+            TInput name = null, host = null, user = null, pw = null, path = null, local = null, key = null; TCombo proto = null; TNumber port = null, par = null; TCheck save = null;
             int r = Dialogs.Custom(this, isNew ? I18n.T("사이트 추가") : I18n.F("{0} 편집", s.Name), null, new[] { "저장", "취소" }, b =>
             {
                 Control Lab(string x) => new Label { Text = I18n.T(x), AutoSize = true, ForeColor = t.Text, BackColor = Color.Transparent, Margin = new Padding(0, T.Dpi(8), 0, T.Dpi(2)) };
@@ -709,6 +709,12 @@ namespace ClientNow
                 var portHint = new Label { AutoSize = true, ForeColor = t.SubText, BackColor = Color.Transparent, Margin = new Padding(T.Dpi(6), T.Dpi(8), 0, 0) };
                 void Hint() { var pr = ClientNow.Site.Protos[Math.Max(0, proto.SelectedIndex)]; portHint.Text = pr == "smb" ? I18n.T("SMB 는 포트를 쓰지 않습니다") : I18n.F("0 = 기본 ({0})", ClientNow.Site.DefaultPort(pr)); port.Enabled = pr != "smb"; }
                 proto.SelectedIndexChanged += (o, e) => Hint(); Hint();
+                key = new TInput(300); key.Box.Text = s.KeyFile; Cue(key, "(자동: ssh-agent · .ssh\\id_ed25519 …)");
+                var kb = new TButton("찾아보기…", BtnKind.Normal, "");
+                kb.Click += (o, e) => { using (var d = new OpenFileDialog { InitialDirectory = SshKeys.SshDir, FileName = key.Box.Text }) if (d.ShowDialog(b) == DialogResult.OK) key.Box.Text = d.FileName; };
+                var keyLab = Lab("SFTP 키 파일 (비워 두면 ssh-agent 와 기본 키를 먼저 써 보고, 안 되면 비밀번호)");
+                Control keyRow = null;
+                void KeyVis() { bool on = ClientNow.Site.Protos[Math.Max(0, proto.SelectedIndex)] == "sftp"; keyLab.Visible = on; if (keyRow != null) keyRow.Visible = on; }
                 var browse = new TButton("찾아보기…", BtnKind.Normal, "");
                 browse.Click += (o, e) => { using (var d = new FolderBrowserDialog { SelectedPath = local.Box.Text }) if (d.ShowDialog(b) == DialogResult.OK) local.Box.Text = d.SelectedPath; };
                 b.Body.Controls.Add(Lab("이름")); b.Body.Controls.Add(name);
@@ -716,6 +722,9 @@ namespace ClientNow
                 b.Body.Controls.Add(Lab("서버 주소")); b.Body.Controls.Add(host);
                 b.Body.Controls.Add(Lab("포트")); b.Body.Controls.Add(L.Row(port, portHint));
                 b.Body.Controls.Add(Lab("사용자 · 비밀번호")); b.Body.Controls.Add(L.Row(user, pw, save));
+                keyRow = L.Row(key, kb);
+                b.Body.Controls.Add(keyLab); b.Body.Controls.Add(keyRow);
+                proto.SelectedIndexChanged += (o, e) => KeyVis(); KeyVis();
                 b.Body.Controls.Add(Lab("처음 열 원격 폴더 (SMB 는 공유 이름\\폴더, WebDAV 는 주소의 경로)")); b.Body.Controls.Add(path);
                 b.Body.Controls.Add(Lab("처음 열 내 PC 폴더")); b.Body.Controls.Add(L.Row(local, browse));
                 b.Body.Controls.Add(Lab("동시 전송 수 (ServerNow 는 큰 파일을 이만큼 나눠서 보냄)")); b.Body.Controls.Add(par);
@@ -737,7 +746,7 @@ namespace ClientNow
             var h = host.Box.Text.Trim();
             // 주소 칸에 sftp://… 를 통째로 붙여 넣어도 알아듣기
             if (h.Contains("://") || h.StartsWith("\\\\")) { try { var x = ClientNow.Site.Parse(h); s.Proto = x.Proto; h = x.Host; if (x.Port > 0) port.Value = x.Port; if (x.User.Length > 0) user.Box.Text = x.User; if (x.Path.Length > 0) path.Box.Text = x.Path; } catch { } }
-            s.Host = h; s.Port = (int)port.Value; s.User = user.Box.Text.Trim(); s.Path = path.Box.Text.Trim(); s.LocalPath = local.Box.Text.Trim(); s.Parallel = (int)par.Value;
+            s.Host = h; s.Port = (int)port.Value; s.User = user.Box.Text.Trim(); s.Path = path.Box.Text.Trim(); s.LocalPath = local.Box.Text.Trim(); s.Parallel = (int)par.Value; s.KeyFile = key.Box.Text.Trim();
             s.SavePass = save.Checked;
             if (pw.Box.Text.Length > 0) s.Password = pw.Box.Text;
             if (pw.Box.Text.Length > 0 || s.Proto != "now") s.Link = false;   // 비밀번호를 새로 넣으면 보통 로그인으로
@@ -823,6 +832,10 @@ namespace ClientNow
         }
 
         // ═══════════ 화면 예시 (DevShot) ═══════════
+        public override IEnumerable<KeyValuePair<string, Action>> DevDialogs(string page)
+        {
+            if (page == "sites") yield return new KeyValuePair<string, Action>("edit", () => EditSite(Sites.All[2].Clone(), false));
+        }
         public static void Demo()
         {
             _demo = true;

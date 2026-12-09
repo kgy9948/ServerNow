@@ -64,6 +64,7 @@ namespace ClientNow
         public string PassEnc = "";   // DPAPI (현재 사용자) 로 암호화한 비밀번호, base64
         public bool SavePass = true;
         public int Parallel = 4;      // 동시 전송 수 (파일 여러 개 · ClientNow 는 큰 파일 조각)
+        public string KeyFile = "";   // SFTP 키 파일 ("" = ssh-agent · ~/.ssh 기본 키 자동)
         public bool Link;             // NowLink: 비밀번호 대신 ServerNow 가 준 토큰 (이 PC 에서만)
         public bool IsLocal => Host == "127.0.0.1" || Host == "::1" || string.Equals(Host, "localhost", StringComparison.OrdinalIgnoreCase);
 
@@ -153,7 +154,7 @@ namespace ClientNow
                     {
                         Name = MiniJson.Str(o, "name") ?? "", Proto = MiniJson.Str(o, "proto") ?? "sftp", Host = MiniJson.Str(o, "host") ?? "", User = MiniJson.Str(o, "user") ?? "",
                         Path = MiniJson.Str(o, "path") ?? "", LocalPath = MiniJson.Str(o, "local") ?? "", Port = (int)MiniJson.Num(o, 0, "port"),
-                        PassEnc = MiniJson.Str(o, "pass") ?? "", SavePass = MiniJson.Bool(o, true, "savePass"), Parallel = (int)MiniJson.Num(o, 4, "parallel"), Link = MiniJson.Bool(o, false, "link")
+                        PassEnc = MiniJson.Str(o, "pass") ?? "", SavePass = MiniJson.Bool(o, true, "savePass"), Parallel = (int)MiniJson.Num(o, 4, "parallel"), Link = MiniJson.Bool(o, false, "link"), KeyFile = MiniJson.Str(o, "key") ?? ""
                     });
             }
             catch (Exception ex) { Kit.Log("sites.json 읽기 실패: " + ex.Message); }
@@ -161,7 +162,7 @@ namespace ClientNow
         public static void Save()
         {
             var a = All.Select(s => (object)MiniJson.O("name", s.Name, "proto", s.Proto, "host", s.Host, "user", s.User, "path", s.Path, "local", s.LocalPath, "port", (double)s.Port,
-                "pass", s.SavePass ? s.PassEnc : "", "savePass", s.SavePass, "parallel", (double)s.Parallel, "link", s.Link)).ToList();
+                "pass", s.SavePass ? s.PassEnc : "", "savePass", s.SavePass, "parallel", (double)s.Parallel, "link", s.Link, "key", s.KeyFile)).ToList();
             Directory.CreateDirectory(Kit.DataDir);
             File.WriteAllText(FilePath, MiniJson.Write(a), new UTF8Encoding(false));
         }
@@ -218,7 +219,7 @@ namespace ClientNow
             var pw = password ?? s.Password ?? "";
             switch (s.Proto)
             {
-                case "sftp": return SftpRemote.Connect(s.Host, s.RealPort, s.User, pw);
+                case "sftp": return SftpRemote.Connect(s.Host, s.RealPort, s.User, pw, s.KeyFile);
                 case "ftp": case "ftpes": case "ftps": return FtpRemote.Connect(s.Host, s.RealPort, s.User, pw, s.Proto == "ftp" ? 0 : s.Proto == "ftpes" ? 1 : 2);
                 case "dav": case "davs": return DavRemote.Connect(s.Host, s.RealPort, s.User, pw, s.Proto == "davs", s.Path);
                 case "now": return s.Link ? NowRemote.ConnectToken(s.Host, s.RealPort, pw) : NowRemote.Connect(s.Host, s.RealPort, s.User, pw);

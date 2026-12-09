@@ -6,6 +6,7 @@
 ### ServerNow
 - SFTP(v3 + posix-rename · statvfs · fsync · limits · expand-path) · SCP(옛 -t/-f 방식) · FTP/FTPS · WebDAV · ClientNow 서버
 - SSH: mlkem768x25519-sha256 · curve25519 · DH group16/14, strict-kex, AES-CTR, HMAC-SHA2-256/512, rsa-sha2-512/256 호스트 키
+- SFTP 공개 키 로그인 (Ed25519 · ECDSA · RSA-SHA2, 사용자마다 authorized_keys), `user key <이름> list|add|del`
 - 사용자 · 보이는 폴더 · 권한, 접속 중인 기기, 활동 기록, 무차별 대입 차단, LAN 만 허용
 - Windows 공유(SMB) 만들기 · 끝내기, 공용 네트워크 알림
 - 알림 영역 · 로그온 자동 실행 · 방화벽 규칙, 네트워크에서 찾기
@@ -16,6 +17,7 @@
 - 두 창 파일 관리 · 끌어다 놓기 · 전송 대기열 (동시 전송 · 이어받기 · 다시 연결)
 - SFTP · FTP · FTPS · WebDAV · SMB · ClientNow 고속 연결(큰 파일 병렬 조각 전송)
 - 서버 키 · 인증서 기억 · 바뀌면 경고, 사이트 저장, 네트워크에서 찾기
+- SFTP 공개 키 로그인: ssh-agent · ~/.ssh 기본 키 · 키 파일(OpenSSH · PEM · PKCS#8), 서명 전에 서버에 먼저 물어봄. CLI `--key FILE`
 - CLI: ls · get · put · rm · mkdir · mv · sites(add · del · import · has-local) · discover · trust
 
 ## English

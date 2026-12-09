@@ -441,7 +441,7 @@ namespace NowNet.Ssh
             if (IsServer && !_firstKexSentExt && PeerExtInfo)
             {
                 _firstKexSentExt = true;
-                WritePacket(new SshWriter(Msg.ExtInfo).U32(1).Str("server-sig-algs").Str("rsa-sha2-512,rsa-sha2-256").ToArray());
+                WritePacket(new SshWriter(Msg.ExtInfo).U32(1).Str("server-sig-algs").Str("ssh-ed25519,ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,rsa-sha2-512,rsa-sha2-256").ToArray());
             }
             foreach (var q in _queued) WritePacket(q);
             _queued.Clear();

@@ -286,7 +286,7 @@ namespace ServerNow
             var t = T.Cur;
             bool isNew = u == null;
             var mounts = isNew ? new List<Mount>() : u.Mounts.Select(m => m.Clone()).ToList();
-            TInput name = null, pw1 = null, pw2 = null; TList ml = null;
+            TInput name = null, pw1 = null, pw2 = null, keys = null; TList ml = null;
             int r = Dialogs.Custom(this, isNew ? I18n.T("사용자 추가") : I18n.F("{0} 편집", u.Name), null, new[] { isNew ? "만들기" : "저장", "취소" }, b =>
             {
                 Control Lab(string s) => new Label { Text = I18n.T(s), AutoSize = true, ForeColor = t.Text, BackColor = Color.Transparent, Margin = new Padding(0, T.Dpi(8), 0, T.Dpi(2)) };
@@ -296,9 +296,13 @@ namespace ServerNow
                 b.Body.Controls.Add(Lab("이름 (영문 · 숫자)")); b.Body.Controls.Add(name);
                 b.Body.Controls.Add(Lab(isNew ? "비밀번호" : "새 비밀번호 (바꾸지 않으려면 비워 두기)")); b.Body.Controls.Add(pw1);
                 b.Body.Controls.Add(Lab("비밀번호 확인")); b.Body.Controls.Add(pw2);
+                keys = new TInput(560); keys.Box.Multiline = true; keys.Box.ScrollBars = ScrollBars.Vertical; keys.Box.WordWrap = false;
+                keys.Height = T.Dpi(70); keys.Box.Height = T.Dpi(60); keys.Box.Font = new Font("Consolas", t.Font.Size * 0.9f);
+                keys.Box.Text = string.Join("\r\n", u?.Keys ?? new List<string>());
+                b.Body.Controls.Add(Lab("SFTP 공개 키 (선택 · id_ed25519.pub 내용을 한 줄에 하나씩, 비밀번호 없이 로그인)")); b.Body.Controls.Add(keys);
                 b.Body.Controls.Add(Lab("보이는 폴더"));
                 ml = new TList { Width = T.Dpi(560), Height = T.Dpi(150) };
-                ml.Col("이름", 120).Col("폴더", 320).Col("권한", 100);
+                ml.Col("이름", 120).Col("폴더", 300).Col("권한", 100);
                 var fr = new Panel { BackColor = t.Border, Padding = new Padding(1), Width = T.Dpi(562), Height = T.Dpi(152) };
                 ml.Dock = DockStyle.Fill; fr.Controls.Add(ml);
                 b.Body.Controls.Add(fr);
@@ -350,6 +354,8 @@ namespace ServerNow
                     if (pw1.Box.Text.Length > 0 && pw1.Box.Text.Length < 4) { Dialogs.Error(b, "비밀번호는 4자 이상이어야 합니다."); return false; }
                     if (pw1.Box.Text != pw2.Box.Text) { Dialogs.Error(b, "비밀번호가 서로 다릅니다."); return false; }
                     if (mounts.Count == 0) { Dialogs.Error(b, "보이는 폴더를 하나 이상 추가하세요."); return false; }
+                    var bad = KeyLines(keys.Box.Text).FirstOrDefault(k => User.KeyBlob(k) == null);
+                    if (bad != null) { Dialogs.Error(b, I18n.F("공개 키 형식이 아닙니다: {0}", bad.Length > 40 ? bad.Substring(0, 40) + "…" : bad)); return false; }
                     return true;
                 };
             }, 620);
@@ -357,10 +363,13 @@ namespace ServerNow
             if (isNew) { u = new User { Name = name.Box.Text.Trim() }; Hub.Config.Users.Add(u); }
             if (pw1.Box.Text.Length > 0) u.SetPassword(pw1.Box.Text);
             u.Mounts = mounts;
+            u.Keys = KeyLines(keys.Box.Text).ToList();
             Hub.Config.Save();
             if (!isNew) Kick(u.Name);  // 권한이 바뀌었을 수 있으니 다시 접속하게
             return true;
         }
+
+        static IEnumerable<string> KeyLines(string s) => (s ?? "").Split('\n').Select(x => x.Trim()).Where(x => x.Length > 0 && !x.StartsWith("#"));
 
         static bool IsSystemPath(string p)
         {
@@ -587,6 +596,10 @@ namespace ServerNow
         }
 
         // ═══════════ 스크린샷용 ═══════════
+        public override IEnumerable<KeyValuePair<string, Action>> DevDialogs(string page)
+        {
+            if (page == "users") yield return new KeyValuePair<string, Action>("edit", () => EditUser(Hub.Config.Users[1]));
+        }
         public static void Demo()
         {
             _demo = true;
@@ -596,6 +609,7 @@ namespace ServerNow
             u1.Mounts.Add(new Mount { Name = "Photos", Path = @"D:\Photos", Write = true }); u1.Mounts.Add(new Mount { Name = "Movies", Path = @"E:\Movies", Write = false });
             var u2 = new User { Name = "laptop", LastLogin = DateTime.Now.AddDays(-1).ToString("yyyy-MM-dd HH:mm:ss") };
             u2.Mounts.Add(new Mount { Name = "Work", Path = @"D:\Work", Write = true });
+            u2.Keys.Add("ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIC+vsyX6YCLmLeJOtVG66rqFzGTrsPS6AUG6irbwu+nR laptop@studio");
             var u3 = new User { Name = "guest", Enabled = false }; u3.Mounts.Add(new Mount { Name = "Share", Path = @"D:\Share", Write = false });
             c.Users.AddRange(new[] { u1, u2, u3 });
             Hub.Config = c;

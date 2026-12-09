@@ -79,7 +79,7 @@ namespace ClientNow
             Cli.Out("");
             Cli.Out("  target = sftp://user@host[:port][/path] | ftp:// | ftpes:// | ftps:// | dav:// | davs:// | now://host | \\\\host\\share | " + I18n.T("사이트 이름"));
             Cli.Out("");
-            Cli.Out(I18n.T("옵션") + ": --password P (" + I18n.T("또는 환경 변수") + " CLIENTNOW_PASSWORD)  --parallel N  --overwrite | --resume | --skip | --newer");
+            Cli.Out(I18n.T("옵션") + ": --password P (" + I18n.T("또는 환경 변수") + " CLIENTNOW_PASSWORD)  --key FILE (SFTP)  --parallel N  --overwrite | --resume | --skip | --newer");
             Cli.Out(I18n.T("공통 옵션") + ": --json  -q  -y (" + I18n.T("처음 보는 서버 키를 묻지 않고 받아들임") + ")");
         }
 
@@ -122,12 +122,19 @@ namespace ClientNow
             if (a.Count == 0) throw new RemoteException(I18n.T("주소나 사이트 이름을 주세요."));
             var pwOpt = Cli.Opt(a, "--password");
             var par = Cli.Opt(a, "--parallel");
+            var keyOpt = Cli.Opt(a, "--key");
             var t = a[0]; a.RemoveAt(0);
             var s = Sites.Find(t)?.Clone() ?? Site.Parse(t);
             if (par != null && int.TryParse(par, out var pn)) s.Parallel = Math.Max(1, Math.Min(16, pn));
             var pw = pwOpt ?? s.Password ?? Environment.GetEnvironmentVariable("CLIENTNOW_PASSWORD");
-            if (pw == null && s.User.Length > 0) pw = ReadSecret(I18n.F("{0} 의 비밀번호", s.User + "@" + s.Host));
+            if (keyOpt != null) s.KeyFile = keyOpt;
             startPath = s.Path;
+            if (pw == null && s.Proto == "sftp" && s.User.Length > 0 && SshKeys.Likely(s.KeyFile))
+            {
+                try { return Session.Open(s, ""); }   // 공개 키로 먼저
+                catch (RemoteException ex) when (ex.Message.StartsWith(I18n.T("로그인 실패")) && keyOpt == null) { }
+            }
+            if (pw == null && s.User.Length > 0) pw = ReadSecret(I18n.F("{0} 의 비밀번호", s.User + "@" + s.Host));
             return Session.Open(s, pw ?? "");
         }
 

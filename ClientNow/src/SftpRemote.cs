@@ -21,7 +21,8 @@ namespace ClientNow
         public string Host; public int Port;
         public string Banner;
 
-        public static SshClient Connect(string host, int port, string user, string password)
+        public string AuthInfo = "";
+        public static SshClient Connect(string host, int port, string user, string password, string keyFile = null)
         {
             var c = new SshClient { Host = host, Port = port };
             var sock = Remotes.Dial(host, port);
@@ -39,7 +40,7 @@ namespace ClientNow
                 if (!c._kex.Wait(Remotes.ConnectTimeout) || t.IsClosed) throw new RemoteException(I18n.T("SSH 키 교환 실패 (서버 키를 받아들이지 않았거나 지원하지 않는 서버)"));
                 t.Send(new SshWriter(Msg.ServiceRequest).Str("ssh-userauth"));
                 c.Wait(m => m == Msg.ServiceAccept);
-                c.Auth(user, password);
+                c.Auth(user, password, keyFile);
                 return c;
             }
             catch { c.Dispose(); throw; }
@@ -68,9 +69,31 @@ namespace ClientNow
             }
         }
 
-        void Auth(string user, string password)
+        void Auth(string user, string password, string keyFile)
         {
-            // 1) password  2) keyboard-interactive (PAM 쓰는 리눅스 서버)
+            // 0) 공개 키 (지정한 키 파일, 없으면 ssh-agent · ~/.ssh 기본 키)  1) password  2) keyboard-interactive (PAM 쓰는 리눅스 서버)
+            List<SshKey> keys;
+            try { keys = SshKeys.For(keyFile); } catch (RemoteException) when (!string.IsNullOrEmpty(password)) { keys = new List<SshKey>(); }
+            int tries = 0;
+            foreach (var k in keys)
+            {
+                if (++tries > 8) break;   // 서버 MaxAuthTries(보통 6) 안에서 비밀번호 한 번은 남김
+                var alg = k.Alg;
+                // 먼저 서명 없이 "이 키 받나요?" (틀린 키가 실패 횟수로 세지지 않고, ssh-agent 도 받는 키에만 서명)
+                T.Send(new SshWriter(Msg.UserauthRequest).Str(user).Str("ssh-connection").Str("publickey").Bool(false).Str(alg).Str(k.Blob));
+                var pr = Wait(m => m == Msg.UserauthPkOk || m == Msg.UserauthFailure);
+                if (pr[0] != Msg.UserauthPkOk) { if (!new SshReader(pr, 1).Ascii().Split(',').Contains("publickey")) break; continue; }
+                byte[] sig;
+                var data = new SshWriter().Str(T.SessionId).Byte(Msg.UserauthRequest).Str(user).Str("ssh-connection").Str("publickey").Bool(true).Str(alg).Str(k.Blob).ToArray();
+                try { sig = k.Sign(alg, data); } catch { continue; }
+                T.Send(new SshWriter(Msg.UserauthRequest).Str(user).Str("ssh-connection").Str("publickey").Bool(true).Str(alg).Str(k.Blob).Str(sig));
+                var kp = Wait(m => m == Msg.UserauthSuccess || m == Msg.UserauthFailure);
+                if (kp[0] == Msg.UserauthSuccess) { AuthInfo = HostKey.KeyType(k.Blob) + " " + k.Source; return; }
+                var meths = new SshReader(kp, 1).Ascii().Split(',');
+                if (!meths.Contains("publickey")) break;
+            }
+            if (string.IsNullOrEmpty(password) && keys.Count > 0)
+                throw new RemoteException(I18n.T("로그인 실패: 서버가 공개 키를 받지 않았습니다.") + " (" + string.Join(", ", keys.Take(5).Select(k => HostKey.KeyType(k.Blob) + " " + k.Source)) + ")");
             T.Send(new SshWriter(Msg.UserauthRequest).Str(user).Str("ssh-connection").Str("password").Bool(false).Str(password));
             var p = Wait(m => m == Msg.UserauthSuccess || m == Msg.UserauthFailure || m == 60);
             if (p[0] == Msg.UserauthSuccess) return;
@@ -121,24 +144,24 @@ namespace ClientNow
             REMOVE = 13, MKDIR = 14, RMDIR = 15, REALPATH = 16, STAT = 17, RENAME = 18, STATUS = 101, HANDLE = 102, DATA = 103, NAME = 104, ATTRS = 105, EXTENDED = 200, EXTENDED_REPLY = 201;
 
         SshClient _ssh; Channel _c; uint _id;
-        string _host, _user, _pw; int _port;
+        string _host, _user, _pw, _key; int _port;
         int _chunk = 32 * 1024;
         readonly HashSet<string> _ext = new HashSet<string>();
         public string Proto => "SFTP";
         public string Home { get; private set; } = "/";
         public bool Alive => _ssh != null && !_ssh.T.IsClosed && !_c.Closed;
 
-        public static SftpRemote Connect(string host, int port, string user, string pw)
+        public static SftpRemote Connect(string host, int port, string user, string pw, string keyFile = null)
         {
-            var r = new SftpRemote { _host = host, _port = port, _user = user, _pw = pw };
+            var r = new SftpRemote { _host = host, _port = port, _user = user, _pw = pw, _key = keyFile };
             r.Open();
             return r;
         }
-        public IRemote Clone() => Connect(_host, _port, _user, _pw);
+        public IRemote Clone() => Connect(_host, _port, _user, _pw, _key);
 
         void Open()
         {
-            _ssh = SshClient.Connect(_host, _port, _user, _pw);
+            _ssh = SshClient.Connect(_host, _port, _user, _pw, _key);
             _c = _ssh.OpenSession();
             if (!_ssh.Request(_c, "subsystem", w => w.Str("sftp"))) throw new RemoteException(I18n.T("서버에서 SFTP 를 쓸 수 없습니다."));
             Send(new SshWriter(INIT).U32(3));

@@ -14,6 +14,7 @@
 - 보안: 기본은 같은 네트워크(LAN · VPN)에서만, 비밀번호는 PBKDF2-SHA256, 10분에 8번 틀리면 15분 차단, 호스트 키 · 인증서는 DPAPI 로 보호
 - 접속 중인 기기 · 주고받은 양 · 끊기, 활동 기록(로그인 · 올림 · 받음 · 지움 · 차단), 알림 영역에서 계속 실행, 로그온할 때 자동 실행
 - 같은 네트워크의 ClientNow 가 자동으로 찾음 (UDP 7981)
+- SFTP 공개 키 로그인: 사용자마다 authorized_keys 형식의 키 등록 (Ed25519 · ECDSA · RSA-SHA2). ClientNow 는 ssh-agent · ~/.ssh 기본 키 · 키 파일(OpenSSH · PEM · PKCS#8)을 먼저 써 보고 안 되면 비밀번호
 - NowLink: LauncherNow 의 '앱 연결' 한 번으로 이 PC 의 ClientNow 에 비밀번호 없이 등록 (토큰은 이 PC(127.0.0.1)에서만 통함)
 
 ## ClientNow 기능
@@ -70,7 +71,7 @@ ClientNow sites import nowlink.json · ClientNow sites has-local
 `Shared\` 는 두 앱이 함께 쓰는 SSH · NOW 프로토콜 코드, `src\Kit` 는 NowKit(NAMU.LABS 공용 UI · 업데이트 · CLI)에서 옵니다.
 
 ## English
-ServerNow is a Windows file server: one user list for SFTP/SCP, FTP/FTPS, WebDAV (HTTP/HTTPS) and the ClientNow protocol, with per-user folders and read-only/read-write access, plus Windows SMB share management. Its SSH stack is written from scratch with post-quantum mlkem768x25519 key exchange and strict-kex. It runs in the notification area, can start at logon, logs activity and blocks brute-force attempts.
-ClientNow is a dual-pane transfer client (like WinSCP/FileZilla) for SFTP, FTP/FTPS, WebDAV, SMB and a fast TLS link to ServerNow that splits large files across several connections. It resumes transfers, remembers server keys (warns on change), saves sites with DPAPI-encrypted passwords, finds ServerNow on the LAN and has a full CLI. Windows 10/11.
+ServerNow is a Windows file server: one user list for SFTP/SCP, FTP/FTPS, WebDAV (HTTP/HTTPS) and the ClientNow protocol, with per-user folders and read-only/read-write access, plus Windows SMB share management. Its SSH stack is written from scratch with post-quantum mlkem768x25519 key exchange and strict-kex. SFTP users can sign in with public keys (Ed25519, ECDSA, RSA-SHA2). It runs in the notification area, can start at logon, logs activity and blocks brute-force attempts.
+ClientNow is a dual-pane transfer client (like WinSCP/FileZilla) for SFTP, FTP/FTPS, WebDAV, SMB and a fast TLS link to ServerNow that splits large files across several connections. It resumes transfers, remembers server keys (warns on change), saves sites with DPAPI-encrypted passwords, finds ServerNow on the LAN, signs in to SFTP with ssh-agent or key files, and has a full CLI. Windows 10/11.
 
 MIT License · NAMU.LABS
