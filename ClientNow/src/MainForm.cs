@@ -17,11 +17,19 @@ namespace ClientNow
     public sealed class MainForm : KitForm
     {
         // 테마를 바꾸면 창을 새로 만들므로 연결 · 대기열은 정적으로 유지
-        static Session _sess;
-        static Transfers _tx;
-        static string _local, _remote = "/";
-        static List<RItem> _remoteItems = new List<RItem>();
-        static string _remoteErr;
+        // 여러 서버에 동시에 연결: 연결마다 세션 · 전송 대기열 · 지금 폴더. 파일 화면 위의 탭으로 바꿈
+        sealed class Conn { public Session Sess; public Transfers Tx; public string Remote = "/", Err; public List<RItem> Items = new List<RItem>(); }
+        static readonly List<Conn> _conns = new List<Conn>();
+        static Conn _cur;
+        static bool _adding;   // '+ 새 연결' 을 눌러 주소 칸을 비워 둔 상태
+        static Session _sess => _adding ? null : _cur?.Sess;
+        static Transfers _tx => _adding ? null : _cur?.Tx;
+        static string _local;
+        static string _remote { get => _cur?.Remote ?? "/"; set { if (_cur != null) _cur.Remote = value; } }
+        static List<RItem> _remoteItems { get => _adding || _cur == null ? new List<RItem>() : _cur.Items; set { if (_cur != null) _cur.Items = value; } }
+        static string _remoteErr { get => _cur?.Err; set { if (_cur != null) _cur.Err = value; } }
+        /// <summary>파일 화면 모양: commander = 내 PC | 서버 두 창, windows = 서버 한 창 (탐색기처럼)</summary>
+        static bool WinView => Kit.Get("view", "commander") == "windows";
         static bool _demo, _connecting;
         static int _loadSeq;
 
@@ -52,11 +60,11 @@ namespace ClientNow
 
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
-            if (!Rebuilding && e.CloseReason == CloseReason.UserClosing && _tx != null && _tx.Busy && !_demo)
+            if (!Rebuilding && e.CloseReason == CloseReason.UserClosing && _conns.Any(c => c.Tx.Busy) && !_demo)
             {
                 if (!Dialogs.Confirm(this, "아직 전송 중입니다. 멈추고 끝낼까요?", "끝내기", "취소", true)) { e.Cancel = true; return; }
             }
-            if (!Rebuilding && !e.Cancel) { _tx?.Shutdown(); _sess?.Dispose(); }
+            if (!Rebuilding && !e.Cancel) foreach (var c in _conns) { c.Tx.Shutdown(); c.Sess.Dispose(); }
             base.OnFormClosing(e);
         }
 
@@ -114,11 +122,9 @@ namespace ClientNow
         public void Connect(Site s, string pw = null)
         {
             if (_connecting) return;
-            if (_sess != null)
-            {
-                if (_tx != null && _tx.Busy && !Dialogs.Confirm(this, "전송 중인 작업을 멈추고 다른 서버로 연결할까요?", "연결", "취소", true)) return;
-                Disconnect(false);
-            }
+            // 이미 열린 같은 서버면 그 탭으로
+            var open = _conns.FirstOrDefault(c => c.Sess.Site.Url == s.Url && (s.Name.Length == 0 || c.Sess.Site.Name == s.Name));
+            if (open != null) { _cur = open; _adding = false; if (Page == "files") RefreshPage(); else ShowPage("files"); return; }
             pw = pw ?? s.Password;
             bool needUser = (s.Proto == "sftp" || s.Proto == "now") && s.User.Length == 0;
             bool needPw = pw == null && (s.User.Length > 0 || needUser) && s.Proto != "smb" && !(s.Proto == "sftp" && !needUser && SshKeys.Likely(s.KeyFile));
@@ -163,19 +169,25 @@ namespace ClientNow
 
         static void Attach(Session s)
         {
-            _sess = s;
-            _tx = new Transfers(s) { Policy = (Conflict)(int)Kit.GetNum("conflict", 0), AskConflict = AskConflict };
+            var c = new Conn { Sess = s, Tx = new Transfers(s) { Policy = (Conflict)(int)Kit.GetNum("conflict", 0), AskConflict = AskConflict } };
+            _conns.Add(c); _cur = c; _adding = false;
+            var _tx = c.Tx;
             _tx.DirChanged += d => Ui(() => { if (_sess == s && RPath.Norm(d) == RPath.Norm(_remote)) Cur?.LoadRemote(_remote, true); });
             _tx.LocalChanged += d => Ui(() => { if (string.Equals((d ?? "").TrimEnd('\\'), (_local ?? "").TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) Cur?._refreshLocal?.Invoke(); });
             _tx.Finished += j => { if (j.State == TState.Failed) Ui(() => Cur?._refreshBar?.Invoke()); };
         }
 
-        public void Disconnect(bool refresh = true)
+        /// <summary>지금 탭의 연결 끊기 (다른 탭은 그대로)</summary>
+        public void Disconnect(bool refresh = true) => Close(_cur, refresh);
+
+        void Close(Conn c, bool refresh = true)
         {
-            _tx?.Shutdown();
-            var s = _sess; _sess = null;
-            Task.Run(() => s?.Dispose());
-            _remoteItems = new List<RItem>(); _remoteErr = null;
+            if (c == null) return;
+            c.Tx.Shutdown();
+            var s = c.Sess; Task.Run(() => s?.Dispose());
+            int i = _conns.IndexOf(c); _conns.Remove(c);
+            if (_cur == c) _cur = _conns.Count == 0 ? null : _conns[Math.Max(0, Math.Min(i, _conns.Count) - 1)];
+            if (_conns.Count == 0) _adding = false;
             if (refresh && Page == "files") RefreshPage();
         }
 
@@ -211,7 +223,7 @@ namespace ClientNow
         sealed class Pane
         {
             public Panel Root; public Label Title, Status; public TInput Path; public TList List;
-            public TButton Up, Refresh, NewDir, Go;
+            public TButton Up, Refresh, NewDir, Go; public FlowLayoutPanel Bottom;
         }
 
         Pane MakePane(string title, string goText)
@@ -234,7 +246,7 @@ namespace ClientNow
             var bottom = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, WrapContents = false, BackColor = t.Window, Padding = new Padding(0, T.Dpi(6), 0, 0) };
             p.Go = new TButton(goText, BtnKind.Primary, "");
             p.Status = new Label { AutoSize = true, ForeColor = t.SubText, Font = t.Small, Margin = new Padding(T.Dpi(6), T.Dpi(9), 0, 0) };
-            bottom.Controls.AddRange(new Control[] { p.Go, p.Status });
+            bottom.Controls.AddRange(new Control[] { p.Go, p.Status }); p.Bottom = bottom;
             p.Root.Controls.Add(frame); p.Root.Controls.Add(bottom); p.Root.Controls.Add(top);
             p.Root.Resize += (s, e) => { p.Path.Width = Math.Max(T.Dpi(120), p.Root.Width - p.Title.Width - p.Up.Width - p.Refresh.Width - p.NewDir.Width - T.Dpi(40)); };
             return p;
@@ -280,7 +292,7 @@ namespace ClientNow
             if (_sess == null) addr.Box.Text = Kit.Get("last.addr", "");
             Action doGo = () =>
             {
-                if (_sess != null) { if (_tx.Busy && !Dialogs.Confirm(this, "전송 중인 작업을 멈추고 연결을 끊을까요?", "끊기", "취소", true)) return; Disconnect(); return; }
+                if (_sess != null) { if (_tx.Busy && !Dialogs.Confirm(this, "전송 중인 작업을 멈추고 이 연결을 끊을까요?", "끊기", "취소", true)) return; Disconnect(); return; }
                 var a = addr.Box.Text.Trim();
                 if (a.Length == 0) { Dialogs.Info(this, "서버 주소를 입력하세요."); return; }
                 Site s;
@@ -307,6 +319,27 @@ namespace ClientNow
                 m.Show(sitesBtn, new Point(0, sitesBtn.Height));
             };
 
+            // ── 연결 탭 (여러 서버) + 보기 ──
+            var tabs = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true, BackColor = t.Window, Padding = new Padding(0, 0, 0, T.Dpi(8)) };
+            foreach (var c in _conns)
+            {
+                var cc = c; bool on = c == _cur && !_adding;
+                var tb = new TButton((c.Tx.Busy ? "⇅ " : "") + c.Sess.Title, on ? BtnKind.Primary : BtnKind.Normal, "") { Margin = new Padding(0, 0, T.Dpi(2), 0) };
+                tb.Click += (s, e) => { _cur = cc; _adding = false; RefreshPage(); };
+                var x = new TButton("×", BtnKind.Ghost, "") { AutoWidth = false, Width = T.Dpi(30), Margin = new Padding(0, 0, T.Dpi(10), 0) };
+                x.Click += (s, e) => { if (cc.Tx.Busy && !Dialogs.Confirm(this, "전송 중인 작업을 멈추고 이 연결을 끊을까요?", "끊기", "취소", true)) return; Close(cc); };
+                tabs.Controls.Add(tb); tabs.Controls.Add(x);
+            }
+            if (_conns.Count > 0)
+            {
+                var plus = new TButton("+ 새 연결", _adding ? BtnKind.Primary : BtnKind.Ghost, "");
+                plus.Click += (s, e) => { _adding = true; RefreshPage(); };
+                tabs.Controls.Add(plus);
+            }
+            var view = new TButton(WinView ? "보기: 한 창 (탐색기)" : "보기: 두 창 (커맨더)", BtnKind.Ghost, "") { Margin = new Padding(T.Dpi(_conns.Count > 0 ? 16 : 0), 0, 0, 0) };
+            view.Click += (s, e) => { Kit.Set("view", WinView ? "commander" : "windows"); RefreshPage(); };
+            tabs.Controls.Add(view);
+
             // ── 두 창 + 대기열 ──
             var split = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal, BackColor = t.Window, SplitterWidth = T.Dpi(8), FixedPanel = FixedPanel.Panel2 };
             var panes = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Vertical, BackColor = t.Window, SplitterWidth = T.Dpi(12) };
@@ -316,7 +349,21 @@ namespace ClientNow
             panes.Panel1.Controls.Add(L_.Root); panes.Panel2.Controls.Add(R_.Root);
             split.Panel1.Controls.Add(panes);
             split.Panel2.Controls.Add(BuildQueue());
-            root.Controls.Add(split); root.Controls.Add(bar);
+            root.Controls.Add(split); root.Controls.Add(tabs); root.Controls.Add(bar);
+            // 한 창 (탐색기처럼): 내 PC 창을 접고, 서버 창에서 올리기… · 받기… (받을 폴더를 고름)
+            if (WinView)
+            {
+                panes.Panel1Collapsed = true;
+                R_.Go.Text = I18n.T("받기…");
+                var upBtn = new TButton("올리기…", BtnKind.Normal, "");
+                R_.Bottom.Controls.Add(upBtn); R_.Bottom.Controls.SetChildIndex(upBtn, 1);
+                upBtn.Click += (s, e) =>
+                {
+                    if (_sess == null) { Dialogs.Info(this, "먼저 서버에 연결하세요."); return; }
+                    using (var d = new OpenFileDialog { Multiselect = true, Title = I18n.T("올릴 파일") })
+                        if (d.ShowDialog(this) == DialogResult.OK) foreach (var p in d.FileNames) _tx.Upload(p, _remote);
+                };
+            }
             root.HandleCreated += (s, e) => BeginInvoke(new Action(() =>
             {
                 try { split.SplitterDistance = Math.Max(T.Dpi(200), split.Height - T.Dpi(230)); panes.SplitterDistance = (panes.Width - panes.SplitterWidth) / 2; } catch { }
@@ -448,7 +495,19 @@ namespace ClientNow
             R_.Path.Box.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; LoadRemote(RPath.Norm(R_.Path.Box.Text.Trim())); } };
             R_.List.RowActivated += r => { var i = (RItem)r.Tag; if (i.IsDir) LoadRemote(RPath.Join(_remote, i.Name)); else DownloadItems(new List<RItem> { i }); };
             List<RItem> RemoteSel() => R_.List.SelectedRows.Select(r => (RItem)r.Tag).ToList();
-            R_.Go.Click += (s, e) => { var sel = RemoteSel(); if (sel.Count == 0) Dialogs.Info(this, "받을 파일이나 폴더를 고르세요."); else DownloadItems(sel); };
+            R_.Go.Click += (s, e) =>
+            {
+                var sel = RemoteSel(); if (sel.Count == 0) { Dialogs.Info(this, "받을 파일이나 폴더를 고르세요."); return; }
+                if (WinView)
+                {
+                    using (var d = new FolderBrowserDialog { Description = I18n.T("받을 폴더"), SelectedPath = Directory.Exists(_local) ? _local : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) })
+                    {
+                        if (d.ShowDialog(this) != DialogResult.OK) return;
+                        _local = d.SelectedPath; Kit.Set("local.dir", _local);
+                    }
+                }
+                DownloadItems(sel);
+            };
             R_.NewDir.Click += (s, e) =>
             {
                 var n = Dialogs.Input(this, "새 폴더 이름", I18n.T("새 폴더")); if (string.IsNullOrWhiteSpace(n)) return;
@@ -540,8 +599,8 @@ namespace ClientNow
             if (!quiet) UseWaitCursor = true;
             Task.Run(() => s.Use(r => r.List(path))).ContinueWith(t => Ui(() =>
             {
-                if (seq != _loadSeq || s != _sess) return;
                 UseWaitCursor = false;
+                if (seq != _loadSeq || s != _sess) return;
                 if (t.IsFaulted)
                 {
                     var ex = t.Exception.GetBaseException();
@@ -844,6 +903,9 @@ namespace ClientNow
             var conf = new TCombo(220, opts.Select(o => (object)I18n.T(o)).ToArray()); conf.SelectedIndex = Math.Max(0, Math.Min(4, (int)Kit.GetNum("conflict", 0)));
             conf.SelectedIndexChanged += (s, e) => { Kit.Set("conflict", conf.SelectedIndex); if (_tx != null) _tx.Policy = (Conflict)conf.SelectedIndex; };
             Row(c, "같은 이름이 있을 때", conf);
+            var vw = new TCombo(300, new object[] { I18n.T("두 창 — 커맨더처럼 (내 PC | 서버)"), I18n.T("한 창 — Windows 탐색기처럼 (서버만)") }) { SelectedIndex = WinView ? 1 : 0 };
+            vw.SelectedIndexChanged += (s, e) => Kit.Set("view", vw.SelectedIndex == 1 ? "windows" : "commander");
+            Row(c, "파일 화면", vw);
             var hid = new TCheck("내 PC 의 숨김 · 시스템 파일 보기") { Checked = Kit.GetBool("hidden", false) };
             hid.CheckedChanged += (s, e) => Kit.Set("hidden", hid.Checked);
             Full(c, hid);
@@ -870,6 +932,7 @@ namespace ClientNow
         public static void Demo()
         {
             _demo = true;
+            _conns.Clear(); _cur = null; _adding = false;
             Sites.All = new List<Site>
             {
                 new Site { Name = "STUDIO-PC", Proto = "now", Host = "192.168.0.10", User = "laptop" },
@@ -894,6 +957,11 @@ namespace ClientNow
             _tx.AddFake(new TJob { Up = false, Local = Path.Combine(dir, "Footage", "A001_C004.mp4"), Remote = "/Work/Footage/A001_C004.mp4", Size = 934_281_216, State = TState.Queued });
             _tx.AddFake(new TJob { Up = true, Local = Path.Combine(dir, "storyboard.pdf"), Remote = "/Work/storyboard.pdf", Size = 831_488, Done = 831_488, State = TState.Done });
             _tx.AddFake(new TJob { Up = true, Local = Path.Combine(dir, "notes.txt"), Remote = "/Work/notes.txt", Size = 4096, State = TState.Skipped });
+            // 두 번째 연결 (탭)
+            var first = _cur; var demo2 = new DemoRemote();
+            Attach(Session.Demo(new Site { Name = "NAS", Proto = "smb", Host = "nas", Path = "media" }, demo2));
+            _remote = "/Work"; _remoteItems = demo2.List("/Work");
+            _cur = first;
             Trust.Fake(new Dictionary<string, object>
             {
                 ["now://192.168.0.10:7980"] = "SHA256 3F:A1:9C:42:D7:0B:6E:15:88:C4:21:F0:5A:9D:E3:7B:02:6C:B8:41:D5:93:7E:AA:10:4F:C6:28:E9:5B:73:0D",

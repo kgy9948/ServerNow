@@ -458,3 +458,14 @@ NowLink 가져오기	Import NowLink
 ServerNow 가 NowLink 를 만들지 못했습니다.	ServerNow couldn't create a NowLink.
 이 PC 의 ServerNow 와 연결했습니다: {0}	Connected to ServerNow on this PC: {0}
 NowLink 토큰이 없습니다 — ServerNow 에서 다시 연결하세요.	No NowLink token — connect again from ServerNow.
+전송 중인 작업을 멈추고 이 연결을 끊을까요?	Stop the running transfers and close this connection?
++ 새 연결	+ New connection
+보기: 한 창 (탐색기)	View: one pane (Explorer)
+보기: 두 창 (커맨더)	View: two panes (Commander)
+받기…	Download…
+올리기…	Upload…
+올릴 파일	Files to upload
+받을 폴더	Download to
+두 창 — 커맨더처럼 (내 PC | 서버)	Two panes — like a commander (This PC | server)
+한 창 — Windows 탐색기처럼 (서버만)	One pane — like Windows Explorer (server only)
+파일 화면	Files view
