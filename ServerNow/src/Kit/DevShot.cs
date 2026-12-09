@@ -11,8 +11,12 @@ namespace NowKit
 {
     public static class DevShot
     {
+        /// <summary>찍는 중 (권한 안내 같은 환경 알림 숨김)</summary>
+        public static bool On;
+
         public static void Run(string[] args, Func<KitForm> make, Action<KitForm, string> beforeShot = null)
         {
+            On = true;
             string dir = args[1];
             Directory.CreateDirectory(dir);
             Application.EnableVisualStyles();
