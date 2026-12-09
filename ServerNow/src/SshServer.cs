@@ -168,6 +168,8 @@ namespace NowNet
                 }
             }
             else if (method != "none") { T.Send(new SshWriter(Msg.UserauthFailure).Str(Methods).Bool(false)); return; }
+            string deny = u != null ? Throttle.Deny(u.Name) : null;
+            if (deny != null) { Hub.Event("SFTP", u.Name, Ep, "접속 거부: " + deny); T.Disconnect(12, "too many connections"); return; }
             if (u != null)
             {
                 _user = u; _fs = u.Fs();

@@ -226,6 +226,7 @@ namespace NowNet
         }
 
         // ───── 인증 ─────
+        bool _limited;
         User Auth(HttpReq r)
         {
             var a = r["Authorization"];
@@ -242,6 +243,8 @@ namespace NowNet
                         {
                             if (_sess == null || _who != u.Name)
                             {
+                                string deny = Throttle.Deny(u.Name);
+                                if (deny != null) { Hub.Event("WebDAV", u.Name, Ip, "접속 거부: " + deny); _limited = true; return null; }
                                 if (_sess != null) Hub.Close(_sess);
                                 _sess = Hub.Open("WebDAV", _ep, () => { try { _sock.Close(); } catch { } });
                                 _sess.User = _who = u.Name;
@@ -262,7 +265,9 @@ namespace NowNet
             {
                 Head(200, "OK", DavHeaders(), 0); return true;
             }
+            _limited = false;
             var u = Auth(r);
+            if (u == null && _limited) { Simple(503, "Too many connections"); return true; }
             if (u == null)
             {
                 Thread.Sleep(r["Authorization"] != null ? 500 : 0);

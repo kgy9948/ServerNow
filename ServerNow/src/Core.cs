@@ -56,7 +56,9 @@ namespace NowNet
             }
             catch { return false; }
         }
-        public Vfs Fs() => new Vfs(Mounts);
+        /// <summary>이 사용자만의 속도(KB/s) · 연결 수 — −1 = 공통 설정을 따름, 0 = 제한 없음</summary>
+        public int MaxKBs = -1, MaxConn = -1;
+        public Vfs Fs() => new Vfs(Mounts) { UserName = Name };
     }
 
     public sealed class ServerConfig
@@ -64,6 +66,7 @@ namespace NowNet
         public bool Sftp = true, Ftp = true, Dav = false, Now = true, Discovery = true, LanOnly = true, FtpTlsRequired = false, DavTls = false;
         public int SftpPort = 22, FtpPort = 21, DavPort = 8080, NowPort = 7980, PasvMin = 50000, PasvMax = 50100;
         public string ServerName = Environment.MachineName;
+        public Limits Limits = new Limits();
         public List<User> Users = new List<User>();
 
         public static string FilePath => Path.Combine(Kit.DataDir, "server.json");
@@ -86,12 +89,14 @@ namespace NowNet
                 c.SftpPort = N("sftpPort", c.SftpPort); c.FtpPort = N("ftpPort", c.FtpPort); c.DavPort = N("davPort", c.DavPort); c.NowPort = N("nowPort", c.NowPort);
                 c.PasvMin = N("pasvMin", c.PasvMin); c.PasvMax = N("pasvMax", c.PasvMax);
                 c.ServerName = MiniJson.Str(o, "serverName") ?? c.ServerName;
+                c.Limits = Limits.FromJson(MiniJson.Get(o, "limits"));
                 foreach (var uo in MiniJson.Arr(MiniJson.Get(o, "users")) ?? new List<object>())
                 {
                     var u = new User
                     {
                         Name = MiniJson.Str(uo, "name") ?? "", Salt = MiniJson.Str(uo, "salt") ?? "", Hash = MiniJson.Str(uo, "hash") ?? "",
-                        Iter = (int)MiniJson.Num(uo, 60000, "iter"), Enabled = MiniJson.Bool(uo, true, "enabled"), LastLogin = MiniJson.Str(uo, "lastLogin") ?? "", LinkHash = MiniJson.Str(uo, "link") ?? ""
+                        Iter = (int)MiniJson.Num(uo, 60000, "iter"), Enabled = MiniJson.Bool(uo, true, "enabled"), LastLogin = MiniJson.Str(uo, "lastLogin") ?? "", LinkHash = MiniJson.Str(uo, "link") ?? "",
+                        MaxKBs = (int)MiniJson.Num(uo, -1, "maxKBs"), MaxConn = (int)MiniJson.Num(uo, -1, "maxConn")
                     };
                     foreach (var ko in MiniJson.Arr(MiniJson.Get(uo, "keys")) ?? new List<object>()) if (ko is string ks && User.KeyBlob(ks) != null) u.Keys.Add(ks.Trim());
                     foreach (var mo in MiniJson.Arr(MiniJson.Get(uo, "mounts")) ?? new List<object>())
@@ -107,8 +112,8 @@ namespace NowNet
         {
             var o = MiniJson.O("sftp", Sftp, "ftp", Ftp, "dav", Dav, "now", Now, "discovery", Discovery, "lanOnly", LanOnly, "ftpTlsRequired", FtpTlsRequired, "davTls", DavTls,
                 "sftpPort", (double)SftpPort, "ftpPort", (double)FtpPort, "davPort", (double)DavPort, "nowPort", (double)NowPort, "pasvMin", (double)PasvMin, "pasvMax", (double)PasvMax,
-                "serverName", ServerName,
-                "users", Users.Select(u => (object)MiniJson.O("name", u.Name, "salt", u.Salt, "hash", u.Hash, "iter", (double)u.Iter, "enabled", u.Enabled, "lastLogin", u.LastLogin, "link", u.LinkHash, "keys", u.Keys.Select(k => (object)k).ToList(),
+                "serverName", ServerName, "limits", Limits.ToJson(),
+                "users", Users.Select(u => (object)MiniJson.O("name", u.Name, "salt", u.Salt, "hash", u.Hash, "iter", (double)u.Iter, "enabled", u.Enabled, "lastLogin", u.LastLogin, "link", u.LinkHash, "maxKBs", (double)u.MaxKBs, "maxConn", (double)u.MaxConn, "keys", u.Keys.Select(k => (object)k).ToList(),
                     "mounts", u.Mounts.Select(m => (object)MiniJson.O("name", m.Name, "path", m.Path, "write", m.Write)).ToList())).ToList());
             lock (L)
             {
@@ -234,6 +239,8 @@ namespace NowNet
         {
             public int Id; public string Proto, User = "", Remote; public DateTime Since = DateTime.Now;
             public long Up, Down; public string Doing = "";
+            /// <summary>ClientNow 의 큰 파일용 보조 연결 (연결 수 제한에 세지 않음)</summary>
+            public bool Aux;
             public Action Kick;
         }
         static int _sid;

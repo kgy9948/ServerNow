@@ -288,6 +288,7 @@ namespace ServerNow
             bool isNew = u == null;
             var mounts = isNew ? new List<Mount>() : u.Mounts.Select(m => m.Clone()).ToList();
             TInput name = null, pw1 = null, pw2 = null, keys = null; TList ml = null;
+            TCheck own = null; TNumber ukb = null, ucn = null;
             int r = Dialogs.Custom(this, isNew ? I18n.T("사용자 추가") : I18n.F("{0} 편집", u.Name), null, new[] { isNew ? "만들기" : "저장", "취소" }, b =>
             {
                 Control Lab(string s) => new Label { Text = I18n.T(s), AutoSize = true, ForeColor = t.Text, BackColor = Color.Transparent, Margin = new Padding(0, T.Dpi(8), 0, T.Dpi(2)) };
@@ -340,6 +341,14 @@ namespace ServerNow
                 var row = L.Row(addF, rw, ren, rm); row.Margin = new Padding(0, T.Dpi(6), 0, 0);
                 b.Body.Controls.Add(row);
                 b.Body.Controls.Add(new Label { Text = I18n.T("폴더가 하나면 그 폴더가 맨 위(/)로, 여럿이면 맨 위에 폴더 이름들이 보입니다."), AutoSize = true, MaximumSize = new Size(T.Dpi(560), 0), ForeColor = t.SubText, BackColor = Color.Transparent, Margin = new Padding(0, T.Dpi(8), 0, 0) });
+                own = new TCheck("이 사용자만 따로 제한 (끄면 설정 › 트래픽 · 리소스를 따름)") { Checked = u != null && (u.MaxKBs >= 0 || u.MaxConn >= 0), Margin = new Padding(0, T.Dpi(12), 0, 0) };
+                ukb = new TNumber(0, 100000, 110); ukb.Value = u != null && u.MaxKBs > 0 ? Math.Round(u.MaxKBs / 1024m, 2) : 0;
+                ucn = new TNumber(0, 10000, 90); ucn.Value = u != null && u.MaxConn > 0 ? u.MaxConn : 0;
+                var lr = L.Row(new Label { Text = I18n.T("속도 (MB/s)"), AutoSize = true, ForeColor = t.Text, BackColor = Color.Transparent, Margin = new Padding(0, T.Dpi(8), T.Dpi(6), 0) }, ukb,
+                               new Label { Text = I18n.T("동시 연결"), AutoSize = true, ForeColor = t.Text, BackColor = Color.Transparent, Margin = new Padding(T.Dpi(14), T.Dpi(8), T.Dpi(6), 0) }, ucn,
+                               new Label { Text = I18n.T("0 = 제한 없음"), AutoSize = true, ForeColor = t.SubText, BackColor = Color.Transparent, Margin = new Padding(T.Dpi(10), T.Dpi(8), 0, 0) });
+                lr.Enabled = own.Checked; own.CheckedChanged += (s, e) => lr.Enabled = own.Checked;
+                b.Body.Controls.Add(own); b.Body.Controls.Add(lr);
                 Fill();
                 b.Shown += (s, e) => (isNew ? name.Box : pw1.Box).Focus();
                 b.CanClose = res =>
@@ -365,6 +374,7 @@ namespace ServerNow
             if (pw1.Box.Text.Length > 0) u.SetPassword(pw1.Box.Text);
             u.Mounts = mounts;
             u.Keys = KeyLines(keys.Box.Text).ToList();
+            if (own.Checked) { u.MaxKBs = (int)Math.Round(ukb.Value * 1024); u.MaxConn = (int)ucn.Value; } else { u.MaxKBs = -1; u.MaxConn = -1; }
             Hub.Config.Save();
             if (!isNew) Kick(u.Name);  // 권한이 바뀌었을 수 있으니 다시 접속하게
             return true;
@@ -539,6 +549,74 @@ namespace ServerNow
         }
 
         // ═══════════ 설정 ═══════════
+        /// <summary>트래픽 · 리소스: 프리셋 또는 직접 설정 (속도 MB/s, 연결 수, 우선순위, 효율 모드)</summary>
+        void BuildLimits(FlowLayoutPanel f, ServerConfig c)
+        {
+            var lim = c.Limits;
+            var lc = new TCard("트래픽 · 리소스", "서버가 네트워크와 PC 를 얼마나 쓸지 정합니다 (Windows 공유는 해당 없음).");
+            var preset = new TCombo(320, Limits.PresetNames.Select(x => (object)I18n.T(x)).ToArray()) { SelectedIndex = Math.Max(0, Math.Min(3, lim.Preset)) };
+            Row(lc, "사용량", preset);
+            var sum = L.Text("", true, 760);
+            Full(lc, sum);
+            var rows = new List<Control>();
+            void Save() { if (_demo) return; c.Save(); Throttle.ApplyProcess(); }
+            TNumber Mb(int kb, Action<int> set)
+            {
+                var n = new TNumber(0, 100000, 120) { Increment = 1 };
+                n.Value = Math.Round(kb / 1024m, 2);
+                n.ValueChanged += (s, e) => { set((int)Math.Round(n.Value * 1024)); Save(); Summary(); };
+                return n;
+            }
+            TNumber Cnt(int v, Action<int> set)
+            {
+                var n = new TNumber(0, 10000, 120) { Increment = 1 };
+                n.Value = v;
+                n.ValueChanged += (s, e) => { set((int)n.Value); Save(); Summary(); };
+                return n;
+            }
+            void R(string label, Control v) { Row(lc, label, v); rows.Add(v); rows.Add(lc.Body.GetControlFromPosition(0, lc.Body.RowCount - 1)); }
+            R("내려받기 전체 (MB/s)", Mb(lim.DownKBs, v => lim.DownKBs = v));
+            R("올리기 전체 (MB/s)", Mb(lim.UpKBs, v => lim.UpKBs = v));
+            R("연결 하나당 (MB/s)", Mb(lim.ConnKBs, v => lim.ConnKBs = v));
+            R("사용자 한 명당 (MB/s)", Mb(lim.UserKBs, v => lim.UserKBs = v));
+            R("전체 동시 연결", Cnt(lim.MaxConn, v => lim.MaxConn = v));
+            R("사용자당 동시 연결", Cnt(lim.MaxPerUser, v => lim.MaxPerUser = v));
+            var pri = new TCombo(220, new object[] { I18n.T("낮음"), I18n.T("낮은 편"), I18n.T("보통"), I18n.T("높은 편") }) { SelectedIndex = Math.Max(0, Math.Min(3, lim.Priority)) };
+            pri.SelectedIndexChanged += (s, e) => { lim.Priority = pri.SelectedIndex; Save(); Summary(); };
+            R("CPU 우선순위", pri);
+            var eco = new TCheck("효율 모드 (Windows 가 전력을 아끼며 천천히 처리)") { Checked = lim.Eco };
+            eco.CheckedChanged += (s, e) => { lim.Eco = eco.Checked; Save(); Summary(); };
+            R("전력", eco);
+            var hint = L.Text("0 = 제한 없음. 사용자마다 따로 정하려면 사용자 › 편집에서.", true, 760);
+            Full(lc, hint); rows.Add(hint);
+
+            void Summary()
+            {
+                var e = lim.Effective();
+                string Sp(int kb) => kb <= 0 ? I18n.T("제한 없음") : (kb / 1024.0).ToString("0.##") + " MB/s";
+                string[] pn = { "낮음", "낮은 편", "보통", "높은 편" };
+                sum.Text = I18n.F("내려받기 {0} · 올리기 {1} · 동시 연결 {2} · CPU {3}{4}", Sp(e.DownKBs), Sp(e.UpKBs),
+                    e.MaxConn > 0 ? e.MaxConn.ToString() : I18n.T("제한 없음"), I18n.T(pn[Math.Max(0, Math.Min(3, e.Priority))]), e.Eco ? " · " + I18n.T("효율 모드") : "");
+                foreach (var x in rows) if (x != null) x.Visible = lim.Preset == Limits.Custom;
+            }
+            preset.SelectedIndexChanged += (s, e) =>
+            {
+                if (preset.SelectedIndex == Limits.Custom && lim.Preset != Limits.Custom && lim.Preset != Limits.None)
+                {
+                    // 프리셋에서 직접 설정으로: 그 프리셋 값에서 시작
+                    var from = lim.Effective();
+                    lim.UpKBs = from.UpKBs; lim.DownKBs = from.DownKBs; lim.ConnKBs = from.ConnKBs; lim.UserKBs = from.UserKBs;
+                    lim.MaxConn = from.MaxConn; lim.MaxPerUser = from.MaxPerUser; lim.Priority = from.Priority; lim.Eco = from.Eco;
+                    lim.Preset = Limits.Custom; Save();
+                    BeginInvoke((Action)RefreshPage);   // 칸 값 다시 그리기 (지금 이벤트가 끝난 뒤)
+                    return;
+                }
+                lim.Preset = preset.SelectedIndex; Save(); Summary();
+            };
+            Summary();
+            f.Controls.Add(lc);
+        }
+
         void BuildMore(FlowLayoutPanel f)
         {
             var c = Hub.Config;
@@ -600,6 +678,7 @@ namespace ServerNow
             Full(rc, tr); Full(rc, disc);
             Row(rc, "서버 이름 (ClientNow 에 보임)", nm);
             f.Controls.Add(rc);
+            BuildLimits(f, c);
 
             // ── NowLink: 이 PC 의 ClientNow 를 비밀번호 없이 (토큰은 이 PC(127.0.0.1)에서만 통함) ──
             var lk = new TCard("ClientNow 연결 (NowLink)", "이 PC 의 ClientNow 가 비밀번호 없이 이 서버에 들어오게 합니다. 토큰은 이 PC 안에서만 통하고, 다시 만들면 옛것은 바로 무효가 됩니다.");
@@ -665,6 +744,7 @@ namespace ServerNow
             _demo = true;
             Hub.Sessions.Clear(); lock (Hub.Events) Hub.Events.Clear();   // 테마마다 다시 불려도 한 번만
             var c = new ServerConfig { Dav = true, ServerName = "STUDIO-PC" };
+            c.Limits = new Limits { Preset = Limits.Custom, DownKBs = 50 * 1024, UpKBs = 20 * 1024, ConnKBs = 0, UserKBs = 25 * 1024, MaxConn = 20, MaxPerUser = 4, Priority = 1 };
             var u1 = new User { Name = "family", LastLogin = DateTime.Now.AddMinutes(-12).ToString("yyyy-MM-dd HH:mm:ss") };
             u1.Mounts.Add(new Mount { Name = "Photos", Path = @"D:\Photos", Write = true }); u1.Mounts.Add(new Mount { Name = "Movies", Path = @"E:\Movies", Write = false });
             var u2 = new User { Name = "laptop", LastLogin = DateTime.Now.AddDays(-1).ToString("yyyy-MM-dd HH:mm:ss") };

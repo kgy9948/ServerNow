@@ -28,6 +28,7 @@ namespace NowNet
         {
             lock (typeof(Servers))
             {
+                Throttle.ApplyProcess();
                 foreach (var l in All)
                 {
                     bool want = Want(l, out int port);

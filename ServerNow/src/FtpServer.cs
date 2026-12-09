@@ -172,6 +172,8 @@ namespace NowNet
                             if (++_fails >= 5 || Hub.IsBanned(PeerIp)) return false;
                             return true;
                         }
+                        string deny = Throttle.Deny(u.Name);
+                        if (deny != null) { Hub.Event("FTP", u.Name, PeerIp, "접속 거부: " + deny); Reply(421, "Too many connections."); return false; }
                         _user = u; _userName = u.Name; _fs = u.Fs();
                         _sess = Hub.Open("FTP", _ep, Kill); _sess.User = u.Name;
                         Hub.Event("FTP", u.Name, PeerIp, "로그인" + (_tls ? " (TLS)" : ""));

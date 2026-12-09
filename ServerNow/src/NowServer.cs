@@ -136,8 +136,13 @@ namespace NowNet
                 if (u == null) { Thread.Sleep(700); Fail("login failed", "auth"); return !Hub.IsBanned(Ip); }
                 _main = true;
             }
+            if (_main)
+            {
+                string deny = Throttle.Deny(u.Name);
+                if (deny != null) { Hub.Event("ClientNow", u.Name, Ip, "접속 거부: " + deny); Fail("too many connections: " + deny, "limit"); return false; }
+            }
             _u = u; _fs = u.Fs();
-            _sess = Hub.Open("ClientNow", _ep, () => { try { _sock.Close(); } catch { } }); _sess.User = u.Name;
+            _sess = Hub.Open("ClientNow", _ep, () => { try { _sock.Close(); } catch { } }); _sess.User = u.Name; _sess.Aux = !_main;
             if (_main) Hub.Event("ClientNow", u.Name, Ip, "로그인 (" + (S(r, "client") ?? "?") + ")");
             if (_main || token == null)
             {

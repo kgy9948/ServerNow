@@ -474,3 +474,31 @@ ClientNow 에 넣지 못했습니다.	Couldn't add it to ClientNow.
 NowLink 를 끊을까요? 이 PC 의 ClientNow 는 다시 연결할 때까지 이 서버에 비밀번호 없이 들어올 수 없습니다.	Disconnect NowLink? ClientNow on this PC will need a password until you connect again.
 NowLink 파일	NowLink file
 저장했습니다. 이 PC 의 ClientNow › 사이트 › '가져오기…' 로 넣으세요. 이 파일은 비밀번호와 같으니 넣은 뒤 지우세요.	Saved. Add it in ClientNow › Sites › 'Import…' on this PC. Treat the file like a password and delete it afterwards.
+트래픽 · 리소스	Traffic · Resources
+서버가 네트워크와 PC 를 얼마나 쓸지 정합니다 (Windows 공유는 해당 없음).	How much network and PC the server may use (Windows file sharing is not affected).
+사용량	Usage
+제한 없음 (최고 속도)	No limit (full speed)
+균형 (다른 작업 먼저)	Balanced (other apps first)
+절약 (백그라운드)	Saver (background)
+직접 설정	Custom
+내려받기 전체 (MB/s)	Total download (MB/s)
+올리기 전체 (MB/s)	Total upload (MB/s)
+연결 하나당 (MB/s)	Per connection (MB/s)
+사용자 한 명당 (MB/s)	Per user (MB/s)
+전체 동시 연결	Max connections
+사용자당 동시 연결	Connections per user
+CPU 우선순위	CPU priority
+낮음	Low
+낮은 편	Below normal
+보통	Normal
+높은 편	Above normal
+전력	Power
+효율 모드 (Windows 가 전력을 아끼며 천천히 처리)	Efficiency mode (Windows saves power, runs slower)
+효율 모드	Efficiency mode
+0 = 제한 없음. 사용자마다 따로 정하려면 사용자 › 편집에서.	0 = no limit. To set limits for one user, use Users › Edit.
+제한 없음	No limit
+내려받기 {0} · 올리기 {1} · 동시 연결 {2} · CPU {3}{4}	Download {0} · Upload {1} · Connections {2} · CPU {3}{4}
+이 사용자만 따로 제한 (끄면 설정 › 트래픽 · 리소스를 따름)	Separate limits for this user (off = use Settings › Traffic · Resources)
+속도 (MB/s)	Speed (MB/s)
+동시 연결	Connections
+0 = 제한 없음	0 = no limit

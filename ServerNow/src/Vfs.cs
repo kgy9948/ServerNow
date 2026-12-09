@@ -59,6 +59,9 @@ namespace NowNet
     {
         public readonly List<Mount> Mounts;
         public Vfs(IEnumerable<Mount> m) { Mounts = m.Where(x => !string.IsNullOrEmpty(x.Path)).ToList(); }
+        /// <summary>속도 제한: 이 연결(세션)의 버킷 · 사용자 이름</summary>
+        public string UserName;
+        public readonly Bucket UpBucket = new Bucket(), DownBucket = new Bucket();
         bool Single => Mounts.Count == 1;
 
         static readonly HashSet<string> Reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -184,7 +187,7 @@ namespace NowNet
         public FileStream OpenRead(VPath p)
         {
             if (p.IsRoot || Directory.Exists(p.Local)) throw new VfsException(VErr.IsDir, "Is a directory");
-            try { return new FileStream(p.Local, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1, FileOptions.SequentialScan); }
+            try { return new LimitedFileStream(this, p.Local, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1, FileOptions.SequentialScan); }
             catch (Exception ex) { throw VfsException.From(ex); }
         }
 
@@ -192,7 +195,7 @@ namespace NowNet
         {
             NeedWrite(p);
             if (Directory.Exists(p.Local)) throw new VfsException(VErr.IsDir, "Is a directory");
-            try { return new FileStream(p.Local, mode, read ? FileAccess.ReadWrite : FileAccess.Write, FileShare.ReadWrite | FileShare.Delete, 1); }
+            try { return new LimitedFileStream(this, p.Local, mode, read ? FileAccess.ReadWrite : FileAccess.Write, FileShare.ReadWrite | FileShare.Delete, 1); }
             catch (Exception ex) { throw VfsException.From(ex); }
         }
 
