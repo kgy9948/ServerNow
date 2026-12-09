@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>ServerNow</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233b82f6'/%3E%3Crect x='8' y='8' width='16' height='6' rx='2' fill='white'/%3E%3Crect x='8' y='18' width='16' height='6' rx='2' fill='white' opacity='.8'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#0f1115;--panel:#171a21;--card:#1d212a;--line:#2a303b;--text:#e7e9ee;--sub:#9aa3b2;--acc:#4c8dff;--acc2:#3b6fd8;--ok:#2fbf71;--bad:#ef5b5b;--warn:#e9a23b;--sel:rgba(76,141,255,.16);--hover:rgba(255,255,255,.04);--shadow:0 8px 30px rgba(0,0,0,.35)}
+:root[data-theme=light]{--bg:#f4f6f9;--panel:#ffffff;--card:#ffffff;--line:#e1e5ec;--text:#1b1f27;--sub:#667085;--acc:#2f6fed;--acc2:#2459c4;--sel:rgba(47,111,237,.10);--hover:rgba(0,0,0,.035);--shadow:0 8px 30px rgba(20,30,50,.12)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI Variable","Segoe UI","Malgun Gothic",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.hidden{display:none!important}
+.btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--hover)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}.btn.pri:hover{background:var(--acc2)}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.danger{color:var(--bad)}
+.btn:disabled{opacity:.45;cursor:default}
+.in{height:34px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);outline:none;min-width:0}
+.in:focus{border-color:var(--acc)}
+.sub{color:var(--sub)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:14px}
+.card h3{margin:0 0 4px;font-size:15px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:200px 1fr;gap:10px 16px;align-items:center;margin-top:12px}
+.sw{position:relative;width:40px;height:22px;border-radius:11px;background:var(--line);cursor:pointer;flex:none;transition:.15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}
+.sw.on{background:var(--acc)}.sw.on::after{left:21px}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;background:var(--hover);color:var(--sub)}
+.tag.ok{color:var(--ok);background:rgba(47,191,113,.12)}.tag.bad{color:var(--bad);background:rgba(239,91,91,.12)}
+table{width:100%;border-collapse:collapse}
+th{font-weight:600;color:var(--sub);text-align:left;font-size:12.5px;padding:8px 10px;border-bottom:1px solid var(--line);user-select:none;white-space:nowrap}
+td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr.it:hover td{background:var(--hover)}tr.it.sel td{background:var(--sel)}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* login */
+#login{display:flex;align-items:center;justify-content:center;height:100%;padding:20px}
+#login .box{width:360px;max-width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:30px;box-shadow:var(--shadow)}
+#login .logo{width:44px;height:44px;border-radius:12px;background:var(--acc);display:grid;place-items:center;margin-bottom:14px}
+#login h1{margin:0;font-size:20px}
+#login .in{width:100%;margin-top:10px;height:40px}
+#login .btn{width:100%;justify-content:center;margin-top:14px;height:40px}
+#login .btn.ghost{width:auto;margin-top:0;height:28px}
+#loginErr{color:var(--bad);min-height:20px;margin-top:8px;font-size:13px}
+/* app */
+.top{display:flex;align-items:center;gap:12px;height:56px;padding:0 18px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.top .name{font-weight:600}
+.top .sp{flex:1}
+.wrap{max-width:1200px;margin:0 auto;padding:18px}
+.crumbs{display:flex;align-items:center;gap:2px;flex-wrap:wrap;min-width:0}
+.crumbs a{padding:4px 8px;border-radius:6px;cursor:pointer;color:var(--text);text-decoration:none}
+.crumbs a:hover{background:var(--hover)}
+.crumbs span{color:var(--sub)}
+.tool{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.tool .grow{flex:1}
+.fl{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.fl th.s{cursor:pointer}.fl th.s:hover{color:var(--text)}
+.fl td.n{display:flex;align-items:center;gap:10px;cursor:pointer;min-width:0}
+.fl td.n b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ico{width:22px;height:22px;flex:none}
+.empty{padding:50px;text-align:center;color:var(--sub)}
+.drop{position:fixed;inset:0;background:rgba(40,90,200,.18);border:3px dashed var(--acc);display:grid;place-items:center;font-size:20px;font-weight:600;z-index:30;pointer-events:none}
+.ups{position:fixed;right:18px;bottom:18px;width:340px;max-width:calc(100% - 36px);background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:12px 14px;z-index:20}
+.ups .u{margin-top:8px;font-size:12.5px}
+.bar{height:5px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--acc);width:0}
+.space{font-size:12.5px;color:var(--sub);margin-top:10px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:40;padding:20px}
+.modal .mbox{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);max-width:100%;max-height:100%;display:flex;flex-direction:column;overflow:hidden}
+.modal .mh{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.modal .mh b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.modal .mb{padding:16px;overflow:auto}
+.pv img,.pv video{max-width:min(1100px,90vw);max-height:75vh;display:block;margin:auto}
+.pv pre{max-width:min(1000px,90vw);max-height:70vh;overflow:auto;margin:0;white-space:pre-wrap;font:12.5px/1.5 Consolas,monospace}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 16px;border-radius:9px;z-index:50;box-shadow:var(--shadow)}
+/* admin */
+.adm{display:flex;min-height:calc(100% - 56px)}
+.side{width:200px;flex:none;padding:14px 10px;border-right:1px solid var(--line);background:var(--panel)}
+.side a{display:block;padding:9px 12px;border-radius:8px;cursor:pointer;margin-bottom:2px}
+.side a:hover{background:var(--hover)}.side a.on{background:var(--sel);color:var(--acc);font-weight:600}
+.main{flex:1;padding:22px 26px;min-width:0;max-width:1100px}
+.main h2{margin:0 0 4px;font-size:20px}
+.main>.sub{margin-bottom:16px}
+.srv{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:12px}
+.srv>div{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sub);margin-right:6px}.dot.on{background:var(--ok)}.dot.err{background:var(--bad)}
+.mounts .m{display:flex;gap:8px;align-items:center;margin-top:6px}
+.dirs{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:8px}
+.dirs div{padding:6px 10px;cursor:pointer;border-bottom:1px solid var(--line)}.dirs div:hover{background:var(--hover)}
+@media (max-width:760px){.side{display:none}.main{padding:16px}.grid2{grid-template-columns:1fr}.fl .c-m{display:none}.mobnav{display:flex!important}}
+.mobnav{display:none;gap:6px;overflow:auto;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel)}
+</style>
+</head>
+<body>
+<div id="login" class="hidden">
+  <form class="box" id="loginForm" autocomplete="on">
+    <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><circle cx="7" cy="7.5" r=".6" fill="#fff"/><circle cx="7" cy="16.5" r=".6" fill="#fff"/></svg></div>
+    <h1 id="srvName">ServerNow</h1>
+    <div class="sub" id="loginSub" data-t>공유된 파일에 접속합니다</div>
+    <input class="in" id="lu" name="username" autocomplete="username" data-ph="사용자 이름">
+    <input class="in" id="lp" name="password" type="password" autocomplete="current-password" data-ph="비밀번호">
+    <div class="row" style="margin-top:12px" id="admRow"><div class="sw" id="admSw"></div><span data-t>관리자로 로그인</span></div>
+    <button class="btn pri" type="submit" data-t>로그인</button>
+    <div id="loginErr"></div>
+    <div class="row" style="justify-content:space-between;margin-top:6px"><span class="sub" style="font-size:12px">ServerNow Web</span><button type="button" class="btn ghost" id="thBtn0" style="height:28px;padding:0 8px"></button></div>
+  </form>
+</div>
+
+<div id="app" class="hidden">
+  <div class="top">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="2"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/></svg>
+    <span class="name" id="topName">ServerNow</span><span class="tag" id="topRole"></span>
+    <span class="sp"></span>
+    <span class="sub" id="topUser"></span>
+    <button class="btn ghost" id="thBtn" title=""></button>
+    <button class="btn" id="logout" data-t>로그아웃</button>
+  </div>
+
+  <!-- 사용자: 파일 탐색기 -->
+  <div id="ux" class="wrap hidden">
+    <div class="crumbs" id="crumbs"></div>
+    <div class="tool">
+      <button class="btn" id="bUp" title="Alt+↑">↑</button>
+      <button class="btn" id="bRefresh" data-t>새로 고침</button>
+      <input class="in grow" id="filter" data-ph="이 폴더에서 찾기">
+      <button class="btn" id="bNew" data-t>새 폴더</button>
+      <button class="btn pri" id="bUpload" data-t>올리기</button>
+      <input type="file" id="fileIn" multiple class="hidden">
+    </div>
+    <div class="tool hidden" id="selBar">
+      <span id="selInfo"></span><span class="grow"></span>
+      <button class="btn" id="bDl" data-t>받기</button>
+      <button class="btn" id="bRen" data-t>이름 바꾸기</button>
+      <button class="btn danger" id="bDel" data-t>지우기</button>
+    </div>
+    <div class="fl">
+      <table><thead><tr>
+        <th style="width:34px"><input type="checkbox" id="selAll"></th>
+        <th class="s" data-k="n" data-t>이름</th>
+        <th class="s num" data-k="s" style="width:110px" data-t>크기</th>
+        <th class="s c-m" data-k="m" style="width:170px" data-t>수정한 날짜</th>
+      </tr></thead><tbody id="rows"></tbody></table>
+      <div class="empty hidden" id="empty" data-t>비어 있습니다</div>
+    </div>
+    <div class="space" id="space"></div>
+  </div>
+
+  <!-- 관리자 -->
+  <div id="ax" class="hidden">
+    <div class="mobnav" id="mobnav"></div>
+    <div class="adm">
+      <nav class="side" id="side"></nav>
+      <div class="main" id="am"></div>
+    </div>
+  </div>
+</div>
+
+<div class="drop hidden" id="drop" data-t>여기에 놓으면 올립니다</div>
+<div class="ups hidden" id="ups"></div>
+<div id="modalHost"></div>
+
+<script>
+"use strict";
+// ───── 언어 (한국어 · English) ─────
+const EN = {"공유된 파일에 접속합니다":"Sign in to the shared files","사용자 이름":"User name","비밀번호":"Password","관리자로 로그인":"Sign in as administrator","로그인":"Sign in","로그아웃":"Sign out",
+"새로 고침":"Refresh","이 폴더에서 찾기":"Filter this folder","새 폴더":"New folder","올리기":"Upload","받기":"Download","이름 바꾸기":"Rename","지우기":"Delete","이름":"Name","크기":"Size","수정한 날짜":"Modified",
+"비어 있습니다":"Empty","여기에 놓으면 올립니다":"Drop to upload","관리자":"Administrator","사용자":"User","읽기 전용":"Read-only","읽기 · 쓰기":"Read · Write",
+"{0}개 선택":"{0} selected","새 폴더 이름":"New folder name","새 이름":"New name","{0}개를 지울까요? 되돌릴 수 없습니다.":"Delete {0} item(s)? This cannot be undone.","확인":"OK","취소":"Cancel","닫기":"Close",
+"이미 있습니다. 덮어쓸까요?":"already exists. Overwrite?","올리는 중":"Uploading","완료":"Done","실패":"Failed","남은 공간 {0} / 전체 {1}":"{0} free of {1}",
+"아이디 또는 비밀번호가 틀립니다":"Wrong user name or password","잠시 막혔습니다 (로그인을 여러 번 틀림). 15분 뒤 다시 시도하세요.":"Temporarily blocked after too many failed sign-ins. Try again in 15 minutes.",
+"관리자 비밀번호가 정해지지 않았습니다 (ServerNow 설정 › 웹)":"No administrator password set (ServerNow Settings › Web)","연결 수 제한으로 들어갈 수 없습니다":"Connection limit reached",
+"한눈에":"Overview","접속":"Connections","활동":"Activity","설정":"Settings","서버":"Servers","켜짐":"On","꺼짐":"Off","오류":"Error","포트":"Port","접속 주소":"Addresses",
+"사용자 추가":"Add user","편집":"Edit","사용":"Enabled","사용 안 함":"Disabled","마지막 로그인":"Last sign-in","보이는 폴더":"Visible folders","폴더 추가":"Add folder","속도 제한 (MB/s)":"Speed limit (MB/s)",
+"동시 연결":"Connections","이 사용자만 따로 제한":"Separate limits for this user","0 = 제한 없음":"0 = no limit","저장":"Save","만들기":"Create","지금 접속한 사람이 없습니다":"Nobody is connected",
+"프로토콜":"Protocol","주소":"Address","시작":"Since","올림":"Up","받음":"Down","하는 일":"Activity","끊기":"Disconnect","시각":"Time","내용":"Event",
+"포트 · 프로토콜":"Ports · Protocols","보안":"Security","같은 네트워크(LAN · VPN)에서만 접속 허용":"Allow only the same network (LAN · VPN)","FTP 는 암호화(FTPS) 연결만 받기":"FTP: require encryption (FTPS)",
+"WebDAV 를 HTTPS 로":"WebDAV over HTTPS","웹을 HTTPS 로 (자체 서명 인증서)":"Web over HTTPS (self-signed)","같은 네트워크의 ClientNow 가 이 서버를 찾을 수 있게":"Let ClientNow on this network discover this server",
+"서버 이름":"Server name","트래픽 · 리소스":"Traffic · Resources","사용량":"Usage","제한 없음 (최고 속도)":"No limit (full speed)","균형 (다른 작업 먼저)":"Balanced (other apps first)","절약 (백그라운드)":"Saver (background)","직접 설정":"Custom",
+"내려받기 전체 (MB/s)":"Total download (MB/s)","올리기 전체 (MB/s)":"Total upload (MB/s)","연결 하나당 (MB/s)":"Per connection (MB/s)","사용자 한 명당 (MB/s)":"Per user (MB/s)","전체 동시 연결":"Max connections","사용자당 동시 연결":"Connections per user",
+"CPU 우선순위":"CPU priority","낮음":"Low","낮은 편":"Below normal","보통":"Normal","높은 편":"Above normal","효율 모드":"Efficiency mode","관리자 비밀번호":"Administrator password","지금 비밀번호":"Current password","새 비밀번호 (8자 이상)":"New password (8+ characters)",
+"바꾸기":"Change","저장했습니다":"Saved","바꾼 포트로 다시 접속하세요":"Reconnect on the new port","새 비밀번호 (바꾸지 않으려면 비워 두기)":"New password (leave empty to keep)","폴더 고르기":"Choose folder","이 폴더 선택":"Select this folder","위로":"Up",
+"사용자 {0} 을(를) 지울까요?":"Delete user {0}?","모든 활동":"All activity","최근 활동":"Recent activity","테마":"Theme","자동":"Auto","다크":"Dark","라이트":"Light","읽기 · 쓰기 허용":"Allow write","ClientNow 연결됨":"ClientNow linked","공개 키 {0}개":"{0} public key(s)",
+"Windows 공유 · 자동 실행 · NowLink 는 이 PC 의 ServerNow 창에서 바꿉니다 (관리자 권한이 필요).":"Windows sharing, autostart and NowLink are changed in the ServerNow window on this PC (needs admin rights)."};
+const LANG = (navigator.language||"ko").toLowerCase().startsWith("ko") ? "ko" : "en";
+const T = (s,...a) => { let r = LANG==="en" && EN[s] ? EN[s] : s; a.forEach((v,i)=> r = r.replace("{"+i+"}", v)); return r; };
+document.documentElement.lang = LANG;
+document.querySelectorAll("[data-t]").forEach(e => e.textContent = T(e.textContent.trim()));
+document.querySelectorAll("[data-ph]").forEach(e => e.placeholder = T(e.dataset.ph));
+
+// ───── 테마: 자동 · 다크 · 라이트 ─────
+const THEMES = ["auto","dark","light"];
+let theme = localStorage.getItem("sn.theme") || "auto";
+const mq = matchMedia("(prefers-color-scheme: dark)");
+function applyTheme(){
+  const eff = theme === "auto" ? (mq.matches ? "dark" : "light") : theme;
+  document.documentElement.dataset.theme = eff;
+  const lbl = (theme==="auto"?"◐ ":theme==="dark"?"● ":"○ ") + T({auto:"자동",dark:"다크",light:"라이트"}[theme]);
+  ["thBtn","thBtn0"].forEach(id => { const b = $(id); if (b) { b.textContent = lbl; b.title = T("테마"); } });
+}
+mq.addEventListener("change", applyTheme);
+function cycleTheme(){ theme = THEMES[(THEMES.indexOf(theme)+1)%3]; localStorage.setItem("sn.theme", theme); applyTheme(); }
+
+// ───── 도움 함수 ─────
+function $(id){ return document.getElementById(id); }
+function h(tag, attrs, ...kids){ const e = document.createElement(tag); if (attrs) for (const k in attrs){ const v = attrs[k]; if (k==="class") e.className=v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else if (k==="html") e.innerHTML=v; else if (v!==false && v!=null) e.setAttribute(k, v===true?"":v); } for (const k of kids.flat()) if (k!=null && k!==false) e.append(k.nodeType ? k : document.createTextNode(k)); return e; }
+async function api(path, body, method){
+  const o = { method: method || (body!==undefined ? "POST" : "GET"), headers: {"X-SN":"1"}, credentials: "same-origin" };
+  if (body !== undefined){ o.headers["Content-Type"] = "application/json"; o.body = JSON.stringify(body); }
+  const r = await fetch("/api/" + path, o);
+  let j = {}; try { j = await r.json(); } catch {}
+  if (r.status === 401 && path !== "login") { showLogin(); throw new Error("login"); }
+  if (!r.ok || (j.ok === false && path !== "me")) { const e = new Error(j.err || r.statusText); e.status = r.status; throw e; }
+  return j;
+}
+function size(n){ if (n==null) return ""; const u=["B","KB","MB","GB","TB"]; let i=0; while (n>=1024 && i<4){ n/=1024; i++; } return (i?n.toFixed(n<10?2:n<100?1:0):n)+" "+u[i]; }
+function when(ms){ const d = new Date(ms); return d.toLocaleString(LANG==="ko"?"ko-KR":undefined, {year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}); }
+function toast(msg){ const t = h("div",{class:"toast"},msg); document.body.append(t); setTimeout(()=>t.remove(), 2600); }
+function modal(title, body, buttons){
+  return new Promise(res => {
+    const close = v => { m.remove(); document.removeEventListener("keydown", key); res(v); };
+    const key = e => { if (e.key==="Escape") close(null); };
+    document.addEventListener("keydown", key);
+    const btns = (buttons||[]).map(b => h("button",{class:"btn"+(b.pri?" pri":"")+(b.danger?" danger":""),type:"button",onclick:()=>close(b.v!==undefined?b.v:true)}, b.t));
+    const m = h("div",{class:"modal",onclick:e=>{ if (e.target===m) close(null); }},
+      h("div",{class:"mbox"}, h("div",{class:"mh"}, h("b",null,title), h("button",{class:"btn ghost",type:"button",onclick:()=>close(null)},"✕")),
+        h("div",{class:"mb"}, body, btns.length ? h("div",{class:"row",style:"justify-content:flex-end;margin-top:16px"}, btns) : null)));
+    $("modalHost").append(m);
+    const f = m.querySelector("input"); if (f) setTimeout(()=>{ f.focus(); f.select && f.select(); }, 30);
+    m.addEventListener("keydown", e => { if (e.key==="Enter" && e.target.tagName==="INPUT" && buttons && buttons.length){ e.preventDefault(); const p = buttons.find(b=>b.pri); close(p ? (p.v!==undefined?p.v:true) : true); } });
+  });
+}
+async function ask(title, value){ const i = h("input",{class:"in",style:"width:min(420px,80vw)",value:value||""}); const ok = await modal(title, i, [{t:T("취소"),v:false},{t:T("확인"),pri:true}]); return ok ? i.value.trim() : null; }
+async function confirmBox(msg, danger){ return !!(await modal(T("확인"), h("div",{style:"max-width:420px"},msg), [{t:T("취소"),v:false},{t:T("확인"),pri:!danger,danger:!!danger,v:true}])); }
+function sw(on, onchange){ const s = h("div",{class:"sw"+(on?" on":"")}); s.onclick = () => { s.classList.toggle("on"); onchange && onchange(s.classList.contains("on")); }; s.val = () => s.classList.contains("on"); return s; }
+
+// ───── 로그인 ─────
+let me = null, admMode = false;
+function showLogin(){ $("app").classList.add("hidden"); $("login").classList.remove("hidden"); stopTimers(); setTimeout(()=>$("lu").focus(), 30); }
+$("admSw").onclick = () => { admMode = !admMode; $("admSw").classList.toggle("on", admMode); $("lu").classList.toggle("hidden", admMode); (admMode?$("lp"):$("lu")).focus(); };
+$("loginForm").onsubmit = async e => {
+  e.preventDefault(); $("loginErr").textContent = "";
+  try { await api("login", {user:$("lu").value.trim(), pass:$("lp").value, admin:admMode}); $("lp").value = ""; await start(); }
+  catch (x) { $("loginErr").textContent = x.status===429 ? T("잠시 막혔습니다 (로그인을 여러 번 틀림). 15분 뒤 다시 시도하세요.") : x.status===403 && admMode ? T("관리자 비밀번호가 정해지지 않았습니다 (ServerNow 설정 › 웹)") : x.status===503 ? T("연결 수 제한으로 들어갈 수 없습니다") + " — " + x.message : T("아이디 또는 비밀번호가 틀립니다"); }
+};
+$("logout").onclick = async () => { try { await api("logout", {}); } catch {} me = null; showLogin(); };
+$("thBtn").onclick = cycleTheme; $("thBtn0").onclick = cycleTheme;
+
+async function start(){
+  const j = await api("me");
+  $("srvName").textContent = j.server || "ServerNow"; document.title = (j.server || "ServerNow") + " · ServerNow";
+  if (!j.ok){ $("admRow").classList.toggle("hidden", !j.admin); if (location.pathname === "/admin" && j.admin && !admMode) $("admSw").click(); showLogin(); return; }
+  me = j;
+  $("login").classList.add("hidden"); $("app").classList.remove("hidden");
+  $("topName").textContent = j.server; $("topUser").textContent = j.role==="admin" ? "" : j.user;
+  $("topRole").textContent = T(j.role==="admin" ? "관리자" : "사용자");
+  $("ux").classList.toggle("hidden", j.role==="admin"); $("ax").classList.toggle("hidden", j.role!=="admin");
+  if (j.role === "admin") adminStart(); else go(location.hash ? decodeURIComponent(location.hash.slice(1)) : "/");
+}
+
+// ───── 파일 탐색기 ─────
+let cwd = "/", items = [], canWrite = false, sortK = "n", sortD = 1, sel = new Set();
+const ICON = {
+  dir:'<svg class="ico" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.6l2 2h8.4A1.5 1.5 0 0 1 21 8.5v9A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z" fill="#f2b84b"/></svg>',
+  file:c=>'<svg class="ico" viewBox="0 0 24 24"><path d="M6 3h8l5 5v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" fill="'+c+'"/><path d="M14 3v5h5" fill="rgba(255,255,255,.45)"/></svg>'
+};
+function kind(n){ const e = (n.split(".").pop()||"").toLowerCase();
+  if (/^(jpe?g|png|gif|webp|bmp|svg)$/.test(e)) return "img"; if (/^(mp4|webm|m4v|mov|mkv)$/.test(e)) return "video"; if (/^(mp3|m4a|flac|wav|ogg|aac)$/.test(e)) return "audio";
+  if (/^(txt|log|md|csv|json|xml|ini|cfg|yml|yaml|js|ts|cs|py|c|h|cpp|java|go|rs|html|css|sh|ps1|bat)$/.test(e)) return "text"; if (e==="pdf") return "pdf"; if (/^(zip|7z|rar|gz|tar)$/.test(e)) return "zip"; return "file"; }
+const KC = {img:"#3fb37f",video:"#e0603f",audio:"#a35de0",text:"#6b7c93",pdf:"#e24c4b",zip:"#c99a2e",file:"#8a94a6"};
+const J = (d,n) => d==="/" ? "/"+n : d+"/"+n;
+async function go(p){
+  try { const j = await api("ls?p=" + encodeURIComponent(p)); cwd = j.path; items = j.items; canWrite = j.write; sel.clear(); $("filter").value = "";
+    history.replaceState(null, "", "#" + encodeURIComponent(cwd));
+    $("space").textContent = j.space ? T("남은 공간 {0} / 전체 {1}", size(j.space.free), size(j.space.total)) + (canWrite ? "" : " · " + T("읽기 전용")) : "";
+    render(); }
+  catch (x) { if (x.message !== "login") { toast(x.message); if (p !== "/") go("/"); } }
+}
+function render(){
+  const c = $("crumbs"); c.innerHTML = "";
+  c.append(h("a",{onclick:()=>go("/")}, "⌂ " + (me.server||"")));
+  let acc = ""; cwd.split("/").filter(Boolean).forEach(s => { acc += "/" + s; const p = acc; c.append(h("span",null,"›"), h("a",{onclick:()=>go(p)}, s)); });
+  const f = $("filter").value.trim().toLowerCase();
+  const list = items.filter(i => !f || i.n.toLowerCase().includes(f)).sort((a,b) => (b.d-a.d) || sortD * (sortK==="n" ? a.n.localeCompare(b.n, undefined, {numeric:true}) : (a[sortK]-b[sortK])));
+  const tb = $("rows"); tb.innerHTML = "";
+  for (const it of list){
+    const k = it.d ? "dir" : kind(it.n), p = J(cwd, it.n);
+    const cb = h("input",{type:"checkbox"}); cb.checked = sel.has(it.n);
+    cb.onclick = e => { e.stopPropagation(); cb.checked ? sel.add(it.n) : sel.delete(it.n); upd(); tr.classList.toggle("sel", cb.checked); };
+    const tr = h("tr",{class:"it"+(sel.has(it.n)?" sel":"")},
+      h("td",null,cb),
+      h("td",{class:"n",onclick:()=> it.d ? go(p) : preview(it)}, h("span",{html: k==="dir" ? ICON.dir : ICON.file(KC[k])}), h("b",{title:it.n},it.n)),
+      h("td",{class:"num sub"}, it.d ? "" : size(it.s)),
+      h("td",{class:"sub c-m"}, when(it.m)));
+    tr.oncontextmenu = e => { e.preventDefault(); if (!sel.has(it.n)){ sel.clear(); sel.add(it.n); render(); } };
+    tb.append(tr);
+  }
+  $("empty").classList.toggle("hidden", list.length > 0);
+  document.querySelectorAll(".fl th.s").forEach(th => { const base = th.textContent.replace(/ [▲▼]$/,""); th.textContent = base + (th.dataset.k===sortK ? (sortD>0?" ▲":" ▼") : ""); });
+  $("bNew").disabled = $("bUpload").disabled = !canWrite; $("bUp").disabled = cwd === "/";
+  upd();
+}
+function upd(){
+  const n = sel.size; $("selBar").classList.toggle("hidden", n===0); $("selInfo").textContent = T("{0}개 선택", n);
+  $("bRen").disabled = n !== 1 || !canWrite; $("bDel").disabled = !canWrite; $("selAll").checked = n>0 && n===items.length;
+}
+document.querySelectorAll(".fl th.s").forEach(th => th.onclick = () => { const k = th.dataset.k; if (sortK===k) sortD = -sortD; else { sortK = k; sortD = 1; } render(); });
+$("selAll").onclick = e => { sel = new Set(e.target.checked ? items.map(i=>i.n) : []); render(); };
+$("filter").oninput = render;
+$("bRefresh").onclick = () => go(cwd);
+$("bUp").onclick = () => go(cwd.replace(/\/[^/]*$/,"") || "/");
+$("bNew").onclick = async () => { const n = await ask(T("새 폴더 이름")); if (!n) return; try { await api("mkdir", {p:J(cwd,n)}); go(cwd); } catch (x) { toast(x.message); } };
+$("bRen").onclick = async () => { const o = [...sel][0]; const n = await ask(T("새 이름"), o); if (!n || n===o) return; try { await api("mv", {from:J(cwd,o), to:J(cwd,n)}); go(cwd); } catch (x) { toast(x.message); } };
+$("bDel").onclick = async () => { if (!await confirmBox(T("{0}개를 지울까요? 되돌릴 수 없습니다.", sel.size), true)) return; try { await api("rm", {ps:[...sel].map(n=>J(cwd,n))}); go(cwd); } catch (x) { toast(x.message); go(cwd); } };
+$("bDl").onclick = () => {
+  const ns = [...sel], one = ns.length===1 && !items.find(i=>i.n===ns[0]).d;
+  const a = h("a",{href: one ? "/dl?p="+encodeURIComponent(J(cwd,ns[0])) : "/zip?" + ns.map(n=>"p="+encodeURIComponent(J(cwd,n))).join("&"), download:""});
+  document.body.append(a); a.click(); a.remove();
+};
+document.addEventListener("keydown", e => {
+  if (!me || me.role!=="user" || $("modalHost").children.length || e.target.tagName==="INPUT") return;
+  if (e.key==="Delete" && sel.size && canWrite) $("bDel").click();
+  else if (e.key==="F2" && sel.size===1 && canWrite) { e.preventDefault(); $("bRen").click(); }
+  else if ((e.key==="Backspace" || (e.altKey && e.key==="ArrowUp")) && cwd!=="/") { e.preventDefault(); $("bUp").click(); }
+  else if (e.key==="a" && (e.ctrlKey||e.metaKey)) { e.preventDefault(); $("selAll").checked = true; $("selAll").onclick({target:{checked:true}}); }
+});
+function preview(it){
+  const p = J(cwd,it.n), k = kind(it.n), url = "/dl?inline=1&p=" + encodeURIComponent(p);
+  let body;
+  if (k==="img") body = h("img",{src:url,alt:it.n});
+  else if (k==="video") body = h("video",{src:url,controls:true,autoplay:true});
+  else if (k==="audio") body = h("audio",{src:url,controls:true,autoplay:true,style:"width:min(520px,80vw)"});
+  else if (k==="text" && it.s < 2*1024*1024) { body = h("pre",null,"…"); fetch(url,{credentials:"same-origin"}).then(r=>r.text()).then(t=>body.textContent=t); }
+  else if (k==="pdf") { window.open(url, "_blank", "noopener"); return; }
+  else body = h("div",{class:"sub"}, size(it.s) + " · " + when(it.m));
+  modal(it.n, h("div",{class:"pv"}, body), [{t:T("받기"),pri:true,v:"dl"}]).then(v => { if (v==="dl") { const a = h("a",{href:"/dl?p="+encodeURIComponent(p),download:""}); document.body.append(a); a.click(); a.remove(); } });
+}
+// 올리기 (버튼 · 끌어 놓기)
+$("bUpload").onclick = () => $("fileIn").click();
+$("fileIn").onchange = e => { upload([...e.target.files]); e.target.value = ""; };
+let dragN = 0;
+addEventListener("dragenter", e => { if (!me || me.role!=="user" || !canWrite || !e.dataTransfer.types.includes("Files")) return; dragN++; $("drop").classList.remove("hidden"); });
+addEventListener("dragleave", () => { if (--dragN <= 0) { dragN = 0; $("drop").classList.add("hidden"); } });
+addEventListener("dragover", e => { if (me && me.role==="user") e.preventDefault(); });
+addEventListener("drop", e => { e.preventDefault(); dragN = 0; $("drop").classList.add("hidden"); if (!me || me.role!=="user" || !canWrite) return; upload([...e.dataTransfer.files]); });
+let upQ = [], upBusy = false;
+function upload(files){
+  if (!files.length) return;
+  const dir = cwd; files.forEach(f => upQ.push({f, dir, el:null})); $("ups").classList.remove("hidden"); drawUps(); pump();
+}
+function drawUps(){
+  const u = $("ups"); u.innerHTML = ""; u.append(h("b",null,T("올리는 중")));
+  upQ.slice(-6).forEach(q => { q.el = h("div",{class:"u"}, h("div",{class:"row",style:"justify-content:space-between;flex-wrap:nowrap"}, h("span",{style:"overflow:hidden;text-overflow:ellipsis;white-space:nowrap"},q.f.name), h("span",{class:"sub"},q.st||"")), h("div",{class:"bar"}, h("i",{style:"width:"+(q.pct||0)+"%"}))); u.append(q.el); });
+}
+async function pump(){
+  if (upBusy) return; upBusy = true;
+  for (let q; (q = upQ.find(x => !x.st)); ){
+    q.st = "0%"; drawUps();
+    let ow = false;
+    if (q.dir === cwd && items.some(i => i.n === q.f.name)) { if (!await confirmBox(q.f.name + " — " + T("이미 있습니다. 덮어쓸까요?"))) { q.st = T("취소"); drawUps(); continue; } ow = true; }
+    for (;;){
+      const r = await new Promise(res => {
+        const x = new XMLHttpRequest();
+        x.open("PUT", "/api/up?p=" + encodeURIComponent(J(q.dir, q.f.name)) + "&mt=" + q.f.lastModified + (ow ? "&ow=1" : ""));
+        x.setRequestHeader("X-SN","1");
+        x.upload.onprogress = e => { if (e.lengthComputable){ q.pct = e.loaded/e.total*100; q.st = Math.floor(q.pct)+"%"; if (q.el){ q.el.querySelector("i").style.width = q.pct+"%"; q.el.querySelector(".sub").textContent = q.st; } } };
+        x.onload = () => res(x.status); x.onerror = () => res(0); x.send(q.f);
+      });
+      if (r === 409 && !ow && await confirmBox(q.f.name + " — " + T("이미 있습니다. 덮어쓸까요?"))) { ow = true; continue; }
+      q.st = r === 200 ? T("완료") : T("실패"); q.pct = r === 200 ? 100 : q.pct; break;
+    }
+    drawUps(); if (q.dir === cwd) go(cwd);
+  }
+  upBusy = false;
+  setTimeout(() => { if (!upBusy) { upQ = []; $("ups").classList.add("hidden"); } }, 4000);
+}
+
+// ───── 관리자 ─────
+const TABS = [["home","한눈에"],["users","사용자"],["sessions","접속"],["activity","활동"],["settings","설정"]];
+let tab = "home", st = null, timer = null;
+function stopTimers(){ if (timer) { clearInterval(timer); timer = null; } }
+function adminStart(){
+  const side = $("side"), mob = $("mobnav"); side.innerHTML = ""; mob.innerHTML = "";
+  TABS.forEach(([k,t]) => { side.append(h("a",{"data-k":k,onclick:()=>show(k)},T(t))); mob.append(h("button",{class:"btn","data-k":k,onclick:()=>show(k)},T(t))); });
+  show(location.hash.slice(1) && TABS.some(x=>x[0]===location.hash.slice(1)) ? location.hash.slice(1) : "home");
+  stopTimers(); timer = setInterval(() => { if (!document.hidden && (tab==="home"||tab==="sessions"||tab==="activity")) refresh(); }, 3000);
+}
+async function refresh(){ try { st = await api("a/state"); draw(); } catch (x) { if (x.message!=="login") toast(x.message); } }
+async function show(k){ tab = k; history.replaceState(null,"","#"+k); document.querySelectorAll("#side a,#mobnav .btn").forEach(a => a.classList.toggle("on", a.dataset.k===k)); await refresh(); }
+const PROTO = {SSH:"SFTP · SCP",FTP:"FTP",WebDAV:"WebDAV",ClientNow:"ClientNow",Web:"Web"};
+function draw(){
+  const m = $("am"); const keep = m.querySelector("input:focus"); if (keep && tab==="settings") return;
+  m.innerHTML = "";
+  ({home:drawHome,users:drawUsers,sessions:drawSessions,activity:drawActivity,settings:drawSettings})[tab](m);
+}
+function head(m, t, sub){ m.append(h("h2",null,T(t)), h("div",{class:"sub"}, sub||"")); }
+function drawHome(m){
+  head(m, "한눈에", st.server.name + " · ServerNow " + st.server.version);
+  const c = h("div",{class:"card"}, h("h3",null,T("서버")));
+  const g = h("div",{class:"srv"});
+  st.servers.forEach(s => g.append(h("div",null, h("div",null, h("span",{class:"dot"+(s.running?" on":s.error?" err":"")}), h("b",null,PROTO[s.name]||s.name)),
+    h("div",{class:"sub",style:"margin-top:4px"}, s.running ? T("켜짐")+" · "+T("포트")+" "+s.port : s.error ? T("오류")+": "+s.error : T("꺼짐")))));
+  c.append(g); m.append(c);
+  m.append(h("div",{class:"card"}, h("h3",null,T("접속 주소")), h("div",{class:"sub"}, st.server.pc + " · " + st.server.ips.join(", "))));
+  const a = h("div",{class:"card"}, h("div",{class:"row",style:"justify-content:space-between"}, h("h3",null,T("접속")+" ("+st.sessions.length+")"), h("button",{class:"btn ghost",onclick:()=>show("sessions")},"→")));
+  sessTable(a, st.sessions.slice(0,5)); m.append(a);
+  const e = h("div",{class:"card"}, h("div",{class:"row",style:"justify-content:space-between"}, h("h3",null,T("최근 활동")), h("button",{class:"btn ghost",onclick:()=>show("activity")},T("모든 활동")+" →")));
+  evTable(e, st.events.slice(0,8)); m.append(e);
+}
+function sessTable(host, list){
+  if (!list.length) { host.append(h("div",{class:"sub",style:"padding:10px 0"},T("지금 접속한 사람이 없습니다"))); return; }
+  const tb = h("tbody");
+  list.forEach(s => tb.append(h("tr",null, h("td",null,h("b",null,s.user||"—")), h("td",null,h("span",{class:"tag"},s.proto)), h("td",{class:"sub"},s.remote), h("td",{class:"sub"},when(s.since)),
+    h("td",{class:"num"},size(s.up)), h("td",{class:"num"},size(s.down)), h("td",{class:"sub",style:"max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap",title:s.doing},s.doing),
+    h("td",null,h("button",{class:"btn danger",style:"height:28px",onclick:async()=>{ await api("a/kick",{id:s.id}); refresh(); }},T("끊기"))))));
+  host.append(h("div",{style:"overflow:auto"}, h("table",null, h("thead",null,h("tr",null,["사용자","프로토콜","주소","시작","올림","받음","하는 일",""].map((t,i)=>h("th",{class:i==4||i==5?"num":""},t?T(t):"")))), tb)));
+}
+function evTable(host, list){
+  const tb = h("tbody");
+  list.forEach(e => tb.append(h("tr",null, h("td",{class:"sub",style:"white-space:nowrap"},new Date(e.at).toLocaleString()), h("td",null,e.proto?h("span",{class:"tag"},e.proto):""), h("td",null,e.user), h("td",{class:"sub"},e.remote), h("td",null,e.text))));
+  host.append(h("div",{style:"overflow:auto"}, h("table",null, h("thead",null,h("tr",null,["시각","프로토콜","사용자","주소","내용"].map(t=>h("th",null,T(t))))), tb)));
+}
+function drawSessions(m){ head(m, "접속", st.sessions.length + ""); const c = h("div",{class:"card"}); sessTable(c, st.sessions); m.append(c); }
+function drawActivity(m){ head(m, "활동", ""); const c = h("div",{class:"card"}); evTable(c, st.events); m.append(c); }
+function drawUsers(m){
+  head(m, "사용자", st.users.length + "");
+  m.append(h("div",{class:"tool"}, h("button",{class:"btn pri",onclick:()=>editUser(null)},"+ "+T("사용자 추가"))));
+  const tb = h("tbody");
+  st.users.forEach(u => tb.append(h("tr",{class:"it"},
+    h("td",null,h("b",null,u.name)),
+    h("td",null,h("span",{class:"tag"+(u.enabled?" ok":"")},T(u.enabled?"사용":"사용 안 함"))),
+    h("td",{class:"sub"}, u.mounts.map(x => x.name + (x.write?"":" ("+T("읽기 전용")+")")).join(", ")),
+    h("td",{class:"sub"}, [u.keys ? T("공개 키 {0}개", u.keys) : "", u.linked ? T("ClientNow 연결됨") : "", u.maxKBs>0 ? (u.maxKBs/1024).toFixed(1)+" MB/s" : ""].filter(Boolean).join(" · ")),
+    h("td",{class:"sub"}, u.lastLogin),
+    h("td",{class:"row",style:"flex-wrap:nowrap"}, h("button",{class:"btn",style:"height:28px",onclick:()=>editUser(u)},T("편집")),
+      h("button",{class:"btn danger",style:"height:28px",onclick:async()=>{ if (!await confirmBox(T("사용자 {0} 을(를) 지울까요?", u.name), true)) return; await api("a/userdel",{name:u.name}); refresh(); }},T("지우기"))))));
+  m.append(h("div",{class:"card",style:"overflow:auto"}, h("table",null, h("thead",null,h("tr",null,["이름","","보이는 폴더","","마지막 로그인",""].map(t=>h("th",null,t?T(t):"")))), tb)));
+}
+async function pickDir(){
+  let cur = "";
+  const list = h("div",{class:"dirs"}), path = h("div",{class:"sub",style:"margin-top:4px;word-break:break-all"});
+  async function load(p){ try { const j = await api("a/dirs?p=" + encodeURIComponent(p)); cur = j.path; path.textContent = cur || "PC"; list.innerHTML = "";
+    if (cur) list.append(h("div",{onclick:()=>load(j.parent)},"↑ "+T("위로")));
+    j.dirs.forEach(d => list.append(h("div",{onclick:()=>load(d.p)}, "📁 " + d.n + (d.label ? " ("+d.label+")" : "")))); } catch (x) { toast(x.message); } }
+  load("");
+  const ok = await modal(T("폴더 고르기"), h("div",{style:"width:min(480px,80vw)"}, path, list), [{t:T("취소"),v:false},{t:T("이 폴더 선택"),pri:true}]);
+  return ok && cur ? cur : null;
+}
+async function editUser(u){
+  const isNew = !u; u = u || {name:"",enabled:true,mounts:[],maxKBs:-1,maxConn:-1};
+  const mounts = u.mounts.map(x => ({...x}));
+  const name = h("input",{class:"in",value:u.name,disabled:!isNew}), pass = h("input",{class:"in",type:"password",autocomplete:"new-password"});
+  const en = sw(u.enabled), own = sw(u.maxKBs>=0 || u.maxConn>=0);
+  const kb = h("input",{class:"in",type:"number",min:0,step:"0.5",style:"width:110px",value:u.maxKBs>0?(u.maxKBs/1024):0}), cn = h("input",{class:"in",type:"number",min:0,style:"width:90px",value:u.maxConn>0?u.maxConn:0});
+  const ml = h("div",{class:"mounts"});
+  const drawM = () => { ml.innerHTML = ""; mounts.forEach((x,i) => { const w = sw(x.write, v => x.write = v); const nm = h("input",{class:"in",value:x.name,style:"width:130px",oninput:e=>x.name=e.target.value});
+    ml.append(h("div",{class:"m"}, nm, h("span",{class:"sub",style:"flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap",title:x.path},x.path), w, h("span",{class:"sub"},T("읽기 · 쓰기 허용")), h("button",{class:"btn ghost",type:"button",onclick:()=>{ mounts.splice(i,1); drawM(); }},"✕"))); }); };
+  drawM();
+  const add = h("button",{class:"btn",type:"button",onclick:async()=>{ const p = await pickDir(); if (p) { mounts.push({name:p.replace(/[\\/]+$/,"").split(/[\\/]/).pop().replace(":","")||"Drive",path:p,write:false}); drawM(); } }},"+ "+T("폴더 추가"));
+  const body = h("div",{style:"width:min(620px,86vw)"},
+    h("div",{class:"grid2",style:"margin-top:0"}, h("span",null,T("이름")), name, h("span",null,T(isNew?"비밀번호":"새 비밀번호 (바꾸지 않으려면 비워 두기)")), pass, h("span",null,T("사용")), en),
+    h("h3",{style:"margin:18px 0 4px"},T("보이는 폴더")), ml, h("div",{style:"margin-top:8px"},add),
+    h("div",{class:"row",style:"margin-top:18px"}, own, h("span",null,T("이 사용자만 따로 제한"))),
+    h("div",{class:"row",style:"margin-top:8px"}, h("span",{class:"sub"},T("속도 제한 (MB/s)")), kb, h("span",{class:"sub"},T("동시 연결")), cn, h("span",{class:"sub"},T("0 = 제한 없음"))));
+  for (;;){
+    const ok = await modal(isNew ? T("사용자 추가") : u.name, body, [{t:T("취소"),v:false},{t:T(isNew?"만들기":"저장"),pri:true}]);
+    if (!ok) return;
+    try { await api("a/user", {isNew, name:name.value.trim(), pass:pass.value, enabled:en.val(), mounts,
+      maxKBs: own.val() ? Math.round((+kb.value||0)*1024) : -1, maxConn: own.val() ? (+cn.value||0) : -1}); toast(T("저장했습니다")); refresh(); return; }
+    catch (x) { toast(x.message); }
+  }
+}
+function drawSettings(m){
+  head(m, "설정", "");
+  const c = st.config, L = {...st.limits};
+  const ctl = {};
+  const portRow = (k, label, on) => { const s = on ? sw(c[on]) : null; const p = h("input",{class:"in",type:"number",min:1,max:65535,style:"width:110px",value:c[k]}); ctl[k] = p; if (on) ctl[on] = s; return [h("span",null,label), h("div",{class:"row"}, s, p)]; };
+  const pp = h("div",{class:"card"}, h("h3",null,T("포트 · 프로토콜")), h("div",{class:"grid2"},
+    portRow("sftpPort","SFTP · SCP","sftp"), portRow("ftpPort","FTP","ftp"), portRow("davPort","WebDAV","dav"), portRow("nowPort","ClientNow","now"), portRow("webPort","Web","web"),
+    h("span",null,"FTP PASV"), h("div",{class:"row"}, (ctl.pasvMin = h("input",{class:"in",type:"number",style:"width:110px",value:c.pasvMin})), "~", (ctl.pasvMax = h("input",{class:"in",type:"number",style:"width:110px",value:c.pasvMax}))),
+    h("span",null,T("서버 이름")), (ctl.serverName = h("input",{class:"in",value:c.serverName}))));
+  const sec = h("div",{class:"card"}, h("h3",null,T("보안")));
+  [["lanOnly","같은 네트워크(LAN · VPN)에서만 접속 허용"],["ftpTlsRequired","FTP 는 암호화(FTPS) 연결만 받기"],["davTls","WebDAV 를 HTTPS 로"],["webTls","웹을 HTTPS 로 (자체 서명 인증서)"],["discovery","같은 네트워크의 ClientNow 가 이 서버를 찾을 수 있게"]]
+    .forEach(([k,t]) => { ctl[k] = sw(c[k]); sec.append(h("div",{class:"row",style:"margin-top:10px"}, ctl[k], h("span",null,T(t)))); });
+  if (st.server.tls) sec.append(h("div",{class:"sub",style:"margin-top:10px;font-size:12px;word-break:break-all"},"TLS SHA256 " + st.server.tls));
+  // 트래픽 · 리소스
+  const lim = h("div",{class:"card"}, h("h3",null,T("트래픽 · 리소스")));
+  const pre = h("select",{class:"in"}); ["제한 없음 (최고 속도)","균형 (다른 작업 먼저)","절약 (백그라운드)","직접 설정"].forEach((t,i)=>pre.append(h("option",{value:i},T(t)))); pre.value = L.preset;
+  const num = (k, mb) => { const i = h("input",{class:"in",type:"number",min:0,step:mb?"0.5":"1",style:"width:120px",value: mb ? +(L[k]/1024).toFixed(2) : L[k]}); i.oninput = () => L[k] = mb ? Math.round((+i.value||0)*1024) : (+i.value||0); return i; };
+  const pri = h("select",{class:"in"}); ["낮음","낮은 편","보통","높은 편"].forEach((t,i)=>pri.append(h("option",{value:i},T(t)))); pri.value = L.priority; pri.onchange = () => L.priority = +pri.value;
+  const eco = sw(L.eco, v => L.eco = v);
+  const cust = h("div",{class:"grid2"}, h("span",null,T("내려받기 전체 (MB/s)")), num("down",1), h("span",null,T("올리기 전체 (MB/s)")), num("up",1), h("span",null,T("연결 하나당 (MB/s)")), num("conn",1),
+    h("span",null,T("사용자 한 명당 (MB/s)")), num("user",1), h("span",null,T("전체 동시 연결")), num("maxConn"), h("span",null,T("사용자당 동시 연결")), num("maxPerUser"),
+    h("span",null,T("CPU 우선순위")), pri, h("span",null,T("효율 모드")), eco);
+  const sync = () => cust.classList.toggle("hidden", +pre.value !== 3);
+  pre.onchange = () => { L.preset = +pre.value; sync(); }; sync();
+  lim.append(h("div",{class:"grid2"}, h("span",null,T("사용량")), pre), cust, h("div",{class:"sub",style:"margin-top:8px"},T("0 = 제한 없음")));
+  const save = h("button",{class:"btn pri",onclick:async()=>{
+    const b = {limits:L}; for (const k in ctl){ const e = ctl[k]; b[k] = e.classList && e.classList.contains("sw") ? e.val() : e.type==="number" ? +e.value : e.value; }
+    try { await api("a/config", b); toast(b.webPort !== c.webPort || b.webTls !== c.webTls ? T("바꾼 포트로 다시 접속하세요") : T("저장했습니다")); setTimeout(refresh, 800); } catch (x) { toast(x.message); } }}, T("저장"));
+  // 관리자 비밀번호
+  const op = h("input",{class:"in",type:"password",autocomplete:"current-password"}), np = h("input",{class:"in",type:"password",autocomplete:"new-password"});
+  const pw = h("div",{class:"card"}, h("h3",null,T("관리자 비밀번호")), h("div",{class:"grid2"}, h("span",null,T("지금 비밀번호")), op, h("span",null,T("새 비밀번호 (8자 이상)")), np, h("span"),
+    h("div",null, h("button",{class:"btn",onclick:async()=>{ try { await api("a/adminpw",{old:op.value,new:np.value}); op.value = np.value = ""; toast(T("저장했습니다")); } catch (x) { toast(x.message); } }},T("바꾸기")))));
+  m.append(pp, sec, lim, h("div",{class:"row",style:"margin-bottom:14px"}, save), pw, h("div",{class:"sub"},T("Windows 공유 · 자동 실행 · NowLink 는 이 PC 의 ServerNow 창에서 바꿉니다 (관리자 권한이 필요).")));
+}
+
+applyTheme();
+start().catch(() => showLogin());
+</script>
+</body>
+</html>

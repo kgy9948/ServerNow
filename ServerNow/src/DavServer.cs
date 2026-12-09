@@ -314,7 +314,7 @@ namespace NowNet
         };
 
         static string Etag(VEntry e) => "\"" + e.MTime.Ticks.ToString("x") + "-" + e.Size.ToString("x") + "\"";
-        static string Mime(string name)
+        internal static string Mime(string name)
         {
             switch (Path.GetExtension(name).ToLowerInvariant())
             {

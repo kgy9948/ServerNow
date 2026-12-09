@@ -142,6 +142,7 @@ namespace ServerNow
             Proto("FTP · FTPS", Servers.Ftp, c0.Ftp, v => Hub.Config.Ftp = v, null);
             Proto("WebDAV", Servers.Dav, c0.Dav, v => Hub.Config.Dav = v, null);
             Proto("ClientNow", Servers.Now, c0.Now, v => Hub.Config.Now = v, null);
+            Proto("웹 (브라우저)", Servers.Web, c0.Web, v => Hub.Config.Web = v, null);
             var smbBtn = new TButton("관리…", BtnKind.Normal, ""); smbBtn.Click += (o, e) => ShowPage("smb");
             Row(card, "Windows 공유 (SMB)", L.Row(smbBtn, L.Text("Windows 계정으로 접속 · Windows 가 처리", true, 420)));
             f.Controls.Add(card);
@@ -162,8 +163,8 @@ namespace ServerNow
             {
                 foreach (var (l, lb) in labels)
                 {
-                    bool want = l == Servers.Ssh ? Hub.Config.Sftp : l == Servers.Ftp ? Hub.Config.Ftp : l == Servers.Dav ? Hub.Config.Dav : Hub.Config.Now;
-                    int port = l == Servers.Ssh ? Hub.Config.SftpPort : l == Servers.Ftp ? Hub.Config.FtpPort : l == Servers.Dav ? Hub.Config.DavPort : Hub.Config.NowPort;
+                    bool want = l == Servers.Ssh ? Hub.Config.Sftp : l == Servers.Ftp ? Hub.Config.Ftp : l == Servers.Dav ? Hub.Config.Dav : l == Servers.Web ? Hub.Config.Web : Hub.Config.Now;
+                    int port = l == Servers.Ssh ? Hub.Config.SftpPort : l == Servers.Ftp ? Hub.Config.FtpPort : l == Servers.Dav ? Hub.Config.DavPort : l == Servers.Web ? Hub.Config.WebPort : Hub.Config.NowPort;
                     bool run = l.Running || (_demo && want);
                     int n = Hub.Sessions.Values.Count(x => x.Proto == l.Name || (l == Servers.Ssh && x.Proto == "SCP"));
                     lb.Text = run ? I18n.F("실행 중 · 포트 {0}", port) + (n > 0 ? " · " + I18n.F("접속 {0}개", n) : "")
@@ -177,6 +178,7 @@ namespace ServerNow
                 if (c.Ftp) lines.Add((c.FtpTlsRequired ? "FTPS" : "FTP", (c.FtpTlsRequired ? "ftpes://" : "ftp://") + ip + (c.FtpPort == 21 ? "" : ":" + c.FtpPort)));
                 if (c.Dav) lines.Add(("WebDAV", (c.DavTls ? "https://" : "http://") + ip + ":" + c.DavPort + "/"));
                 if (c.Now) lines.Add(("ClientNow", I18n.T("자동으로 찾음") + " · " + ip + (c.NowPort == NowProto.DefaultPort ? "" : ":" + c.NowPort)));
+                if (c.Web) lines.Add((I18n.T("웹"), (c.WebTls ? "https://" : "http://") + ip + ":" + c.WebPort + "/"));
                 lines.Add(("SMB", "\\\\" + PcName));
                 var key = string.Join("|", lines.Select(x => x.addr));
                 if (key != lastAddr)
@@ -549,6 +551,37 @@ namespace ServerNow
         }
 
         // ═══════════ 설정 ═══════════
+        /// <summary>웹: 브라우저로 파일 탐색 (사용자) · 서버 관리 (관리자 비밀번호)</summary>
+        void BuildWeb(FlowLayoutPanel f, ServerConfig c)
+        {
+            var wc = new TCard("웹 (브라우저)", "다른 기기의 브라우저에서 이 서버에 들어갑니다. 사용자는 탐색기처럼 파일을 보고 올리고 받으며, 관리자는 사용자 · 접속 · 설정을 모두 관리합니다.");
+            var on = new TCheck("웹 켜기") { Checked = c.Web };
+            on.CheckedChanged += (s, e) => { if (_demo) return; c.Web = on.Checked; c.Save(); Servers.Apply(); };
+            var tls = new TCheck("HTTPS 로 (자체 서명 인증서 — 브라우저가 처음 한 번 경고)") { Checked = c.WebTls };
+            tls.CheckedChanged += (s, e) => { if (_demo) return; c.WebTls = tls.Checked; c.Save(); Servers.Apply(); };
+            Full(wc, on); Full(wc, tls);
+            string url = (c.WebTls ? "https://" : "http://") + (_demo ? "192.168.0.10" : Net.LocalIPs().FirstOrDefault() ?? "localhost") + ":" + c.WebPort + "/";
+            var open = new TButton("브라우저에서 열기", BtnKind.Normal, "");
+            open.Click += (s, e) => { try { System.Diagnostics.Process.Start((c.WebTls ? "https" : "http") + "://localhost:" + c.WebPort + "/"); } catch { } };
+            Row(wc, "주소", L.Row(L.Text(url, false, 420), open));
+            var st = L.Text(I18n.T(c.Admin.Hash.Length > 0 ? "정해 둠 — 웹에서 '관리자로 로그인'" : "정하지 않음 — 웹 관리가 꺼져 있습니다"), true, 520);
+            var setPw = new TButton(c.Admin.Hash.Length > 0 ? "바꾸기…" : "정하기…", BtnKind.Normal, "");
+            var offPw = new TButton("끄기", BtnKind.Ghost, "") { Visible = c.Admin.Hash.Length > 0 };
+            setPw.Click += (s, e) =>
+            {
+                if (_demo) return;
+                var p = Dialogs.Input(this, "웹 관리자 비밀번호 (8자 이상)", "", null, true);
+                if (p == null) return;
+                if (p.Length < 8) { Dialogs.Error(this, "관리자 비밀번호는 8자 이상이어야 합니다."); return; }
+                var a = new User { Name = "admin" }; a.SetPassword(p); c.Admin = a; c.Save();
+                BeginInvoke((Action)RefreshPage);
+            };
+            offPw.Click += (s, e) => { if (_demo) return; c.Admin = new User { Name = "admin" }; c.Save(); BeginInvoke((Action)RefreshPage); };
+            Row(wc, "관리자 비밀번호", L.Stack(L.Row(setPw, offPw), st));
+            Full(wc, Sub("웹 관리에서는 Windows 공유 · 자동 실행 · NowLink 를 바꿀 수 없습니다 (이 창에서, 관리자 권한 필요)."));
+            f.Controls.Add(wc);
+        }
+
         /// <summary>트래픽 · 리소스: 프리셋 또는 직접 설정 (속도 MB/s, 연결 수, 우선순위, 효율 모드)</summary>
         void BuildLimits(FlowLayoutPanel f, ServerConfig c)
         {
@@ -622,17 +655,17 @@ namespace ServerNow
             var c = Hub.Config;
             var pc = new TCard("포트", "바꾸면 그 서버만 다시 시작합니다");
             TNumber N(int v, int min = 1, int max = 65535) => new TNumber(min, max, T.Dpi(96)) { Value = v };
-            var sp = N(c.SftpPort); var fp = N(c.FtpPort); var dp = N(c.DavPort); var np = N(c.NowPort);
+            var sp = N(c.SftpPort); var fp = N(c.FtpPort); var dp = N(c.DavPort); var np = N(c.NowPort); var wp = N(c.WebPort);
             var p1 = N(c.PasvMin, 1024); var p2 = N(c.PasvMax, 1024);
-            Row(pc, "SFTP · SCP", sp); Row(pc, "FTP", fp); Row(pc, "WebDAV", dp); Row(pc, "ClientNow", np);
+            Row(pc, "SFTP · SCP", sp); Row(pc, "FTP", fp); Row(pc, "WebDAV", dp); Row(pc, "ClientNow", np); Row(pc, "웹", wp);
             Row(pc, "FTP 패시브 포트 범위", L.Row(p1, L.Text("~", true), p2));
             var apply = new TButton("적용", BtnKind.Primary, "");
             apply.Click += (s, e) =>
             {
-                var ports = new[] { (int)sp.Value, (int)fp.Value, (int)dp.Value, (int)np.Value };
-                if (ports.Distinct().Count() < 4) { Dialogs.Error(this, "포트가 서로 겹칩니다."); return; }
+                var ports = new[] { (int)sp.Value, (int)fp.Value, (int)dp.Value, (int)np.Value, (int)wp.Value };
+                if (ports.Distinct().Count() < 5) { Dialogs.Error(this, "포트가 서로 겹칩니다."); return; }
                 if (p2.Value < p1.Value) { Dialogs.Error(this, "패시브 포트 범위가 잘못됐습니다."); return; }
-                c.SftpPort = ports[0]; c.FtpPort = ports[1]; c.DavPort = ports[2]; c.NowPort = ports[3]; c.PasvMin = (int)p1.Value; c.PasvMax = (int)p2.Value;
+                c.SftpPort = ports[0]; c.FtpPort = ports[1]; c.DavPort = ports[2]; c.NowPort = ports[3]; c.WebPort = ports[4]; c.PasvMin = (int)p1.Value; c.PasvMax = (int)p2.Value;
                 c.Save(); Servers.Apply();
                 var bad = Servers.All.Where(l => l.Error != null && l.Running == false).Select(l => l.Name + ": " + I18n.T(l.Error)).ToList();
                 if (bad.Count > 0) Dialogs.Error(this, string.Join("\n", bad)); else Banner(I18n.T("적용했습니다."), ("닫기", () => Banner(null), false));
@@ -679,6 +712,7 @@ namespace ServerNow
             Row(rc, "서버 이름 (ClientNow 에 보임)", nm);
             f.Controls.Add(rc);
             BuildLimits(f, c);
+            BuildWeb(f, c);
 
             // ── NowLink: 이 PC 의 ClientNow 를 비밀번호 없이 (토큰은 이 PC(127.0.0.1)에서만 통함) ──
             var lk = new TCard("ClientNow 연결 (NowLink)", "이 PC 의 ClientNow 가 비밀번호 없이 이 서버에 들어오게 합니다. 토큰은 이 PC 안에서만 통하고, 다시 만들면 옛것은 바로 무효가 됩니다.");
@@ -743,7 +777,7 @@ namespace ServerNow
         {
             _demo = true;
             Hub.Sessions.Clear(); lock (Hub.Events) Hub.Events.Clear();   // 테마마다 다시 불려도 한 번만
-            var c = new ServerConfig { Dav = true, ServerName = "STUDIO-PC" };
+            var c = new ServerConfig { Dav = true, Web = true, ServerName = "STUDIO-PC" };
             c.Limits = new Limits { Preset = Limits.Custom, DownKBs = 50 * 1024, UpKBs = 20 * 1024, ConnKBs = 0, UserKBs = 25 * 1024, MaxConn = 20, MaxPerUser = 4, Priority = 1 };
             var u1 = new User { Name = "family", LastLogin = DateTime.Now.AddMinutes(-12).ToString("yyyy-MM-dd HH:mm:ss") };
             u1.Mounts.Add(new Mount { Name = "Photos", Path = @"D:\Photos", Write = true }); u1.Mounts.Add(new Mount { Name = "Movies", Path = @"E:\Movies", Write = false });

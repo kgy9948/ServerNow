@@ -36,11 +36,13 @@
     <Reference Include="System.Security" />
     <Reference Include="System.Management" />
     <Reference Include="System.ServiceProcess" />
+    <Reference Include="System.IO.Compression" />
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="docs\**;bin\**;obj\**" />
     <Compile Include="..\Shared\**\*.cs" Link="Shared\%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="src\i18n_en.tsv" LogicalName="i18n_en.tsv" />
+    <EmbeddedResource Include="src\web\index.html" LogicalName="web.index.html" />
     <EmbeddedResource Include="src\Kit\kit.i18n_en.tsv" LogicalName="kit.i18n_en.tsv" />
     <EmbeddedResource Include="icons\*.png" LogicalName="icon.%(Filename).png" />
   </ItemGroup>

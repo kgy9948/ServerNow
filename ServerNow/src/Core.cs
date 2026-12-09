@@ -66,6 +66,11 @@ namespace NowNet
         public bool Sftp = true, Ftp = true, Dav = false, Now = true, Discovery = true, LanOnly = true, FtpTlsRequired = false, DavTls = false;
         public int SftpPort = 22, FtpPort = 21, DavPort = 8080, NowPort = 7980, PasvMin = 50000, PasvMax = 50100;
         public string ServerName = Environment.MachineName;
+        /// <summary>웹 (브라우저): 사용자는 파일 탐색기, 관리자는 서버 관리</summary>
+        public bool Web = false, WebTls = false;
+        public int WebPort = 8090;
+        /// <summary>웹 관리자 비밀번호 (Hash 가 비어 있으면 웹 관리 꺼짐)</summary>
+        public User Admin = new User { Name = "admin" };
         public Limits Limits = new Limits();
         public List<User> Users = new List<User>();
 
@@ -90,6 +95,9 @@ namespace NowNet
                 c.PasvMin = N("pasvMin", c.PasvMin); c.PasvMax = N("pasvMax", c.PasvMax);
                 c.ServerName = MiniJson.Str(o, "serverName") ?? c.ServerName;
                 c.Limits = Limits.FromJson(MiniJson.Get(o, "limits"));
+                c.Web = B("web", false); c.WebTls = B("webTls", false); c.WebPort = N("webPort", c.WebPort);
+                var ao = MiniJson.Get(o, "admin");
+                if (ao != null) c.Admin = new User { Name = "admin", Salt = MiniJson.Str(ao, "salt") ?? "", Hash = MiniJson.Str(ao, "hash") ?? "", Iter = (int)MiniJson.Num(ao, 60000, "iter") };
                 foreach (var uo in MiniJson.Arr(MiniJson.Get(o, "users")) ?? new List<object>())
                 {
                     var u = new User
@@ -113,6 +121,7 @@ namespace NowNet
             var o = MiniJson.O("sftp", Sftp, "ftp", Ftp, "dav", Dav, "now", Now, "discovery", Discovery, "lanOnly", LanOnly, "ftpTlsRequired", FtpTlsRequired, "davTls", DavTls,
                 "sftpPort", (double)SftpPort, "ftpPort", (double)FtpPort, "davPort", (double)DavPort, "nowPort", (double)NowPort, "pasvMin", (double)PasvMin, "pasvMax", (double)PasvMax,
                 "serverName", ServerName, "limits", Limits.ToJson(),
+                "web", Web, "webTls", WebTls, "webPort", (double)WebPort, "admin", MiniJson.O("salt", Admin.Salt, "hash", Admin.Hash, "iter", (double)Admin.Iter),
                 "users", Users.Select(u => (object)MiniJson.O("name", u.Name, "salt", u.Salt, "hash", u.Hash, "iter", (double)u.Iter, "enabled", u.Enabled, "lastLogin", u.LastLogin, "link", u.LinkHash, "maxKBs", (double)u.MaxKBs, "maxConn", (double)u.MaxConn, "keys", u.Keys.Select(k => (object)k).ToList(),
                     "mounts", u.Mounts.Select(m => (object)MiniJson.O("name", m.Name, "path", m.Path, "write", m.Write)).ToList())).ToList());
             lock (L)
@@ -198,7 +207,7 @@ namespace NowNet
         // ── 무차별 대입 차단: 10분 안에 8번 틀리면 15분 차단 ──
         static readonly Dictionary<string, List<DateTime>> Fails = new Dictionary<string, List<DateTime>>();
         static readonly Dictionary<string, DateTime> Bans = new Dictionary<string, DateTime>();
-        static void Fail(IPAddress ip)
+        public static void Fail(IPAddress ip)
         {
             if (ip == null) return;
             var k = ip.ToString();

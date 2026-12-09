@@ -11,7 +11,8 @@ namespace NowNet
         public static readonly FtpServer Ftp = new FtpServer();
         public static readonly DavServer Dav = new DavServer();
         public static readonly NowServer Now = new NowServer();
-        public static IEnumerable<IListener> All => new IListener[] { Ssh, Ftp, Dav, Now };
+        public static readonly WebServer Web = new WebServer();
+        public static IEnumerable<IListener> All => new IListener[] { Ssh, Ftp, Dav, Now, Web };
         public static event Action Changed;
 
         static bool Want(IListener l, out int port)
@@ -20,6 +21,7 @@ namespace NowNet
             if (l == Ssh) { port = c.SftpPort; return c.Sftp; }
             if (l == Ftp) { port = c.FtpPort; return c.Ftp; }
             if (l == Dav) { port = c.DavPort; return c.Dav; }
+            if (l == Web) { port = c.WebPort; return c.Web; }
             port = c.NowPort; return c.Now;
         }
 
@@ -43,7 +45,7 @@ namespace NowNet
             }
             Changed?.Invoke();
         }
-        static bool NeedsRestart(IListener l) => l == Dav && Dav.Tls != Hub.Config.DavTls;
+        static bool NeedsRestart(IListener l) => (l == Dav && Dav.Tls != Hub.Config.DavTls) || (l == Web && Web.Tls != Hub.Config.WebTls);
 
         public static void StopAll()
         {

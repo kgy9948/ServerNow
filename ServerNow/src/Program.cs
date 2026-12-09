@@ -12,7 +12,7 @@ using System.Text;
 
 namespace ServerNow
 {
-    static class Program
+    internal static class Program
     {
         [STAThread]
         static int Main(string[] args)
@@ -99,6 +99,7 @@ namespace ServerNow
             Cli.Out("  mount del <user> <name>");
             Cli.Out("  set <key> <value>             sftp|ftp|dav|now|discovery|lan-only|ftp-tls-required|dav-tls on|off,");
             Cli.Out("                                sftp-port|ftp-port|dav-port|now-port|pasv-min|pasv-max <n>, name <text>");
+            Cli.Out("                                web|web-tls on|off, web-port <n>, admin-password <pw>, admin-off   " + I18n.T("웹 (탐색기 · 관리)"));
             Cli.Out("  smb list | smb add <name> <path> [--user U] [--write] | smb del <name>   " + I18n.T("Windows 파일 공유 (관리자)"));
             Cli.Out("  autostart quiet|uac|off|status  " + I18n.T("로그온할 때 자동 실행: quiet = 조용히 (작업 스케줄러, 관리자), uac = UAC 창으로 확인"));
             Cli.Out("  nowlink pair [--user U] | unpair | status   " + I18n.T("이 PC 의 ClientNow 를 비밀번호 없이 연결"));
@@ -314,6 +315,11 @@ namespace ServerNow
             switch (k)
             {
                 case "sftp": c.Sftp = B(); break; case "ftp": c.Ftp = B(); break; case "dav": case "webdav": c.Dav = B(); break; case "now": case "clientnow": c.Now = B(); break;
+                case "web": c.Web = B(); break; case "web-tls": c.WebTls = B(); break; case "web-port": c.WebPort = P(); break;
+                case "admin-password":
+                    if (v.Length < 8) throw new Exception(I18n.T("관리자 비밀번호는 8자 이상이어야 합니다."));
+                    c.Admin = new User { Name = "admin" }; c.Admin.SetPassword(v); c.Save(); Cli.Out(I18n.T("웹 관리자 비밀번호를 정했습니다.")); return 0;
+                case "admin-off": c.Admin = new User { Name = "admin" }; c.Save(); Cli.Out(I18n.T("웹 관리를 껐습니다.")); return 0;
                 case "discovery": c.Discovery = B(); break; case "lan-only": c.LanOnly = B(); break; case "ftp-tls-required": c.FtpTlsRequired = B(); break; case "dav-tls": c.DavTls = B(); break;
                 case "sftp-port": c.SftpPort = P(); break; case "ftp-port": c.FtpPort = P(); break; case "dav-port": c.DavPort = P(); break; case "now-port": c.NowPort = P(); break;
                 case "pasv-min": c.PasvMin = P(); break; case "pasv-max": c.PasvMax = P(); break;

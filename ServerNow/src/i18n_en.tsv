@@ -502,3 +502,21 @@ CPU 우선순위	CPU priority
 속도 (MB/s)	Speed (MB/s)
 동시 연결	Connections
 0 = 제한 없음	0 = no limit
+웹 (브라우저)	Web (browser)
+웹	Web
+웹 켜기	Turn on web
+다른 기기의 브라우저에서 이 서버에 들어갑니다. 사용자는 탐색기처럼 파일을 보고 올리고 받으며, 관리자는 사용자 · 접속 · 설정을 모두 관리합니다.	Open this server from a browser on another device. Users browse, upload and download files like an explorer; the administrator manages users, connections and settings.
+HTTPS 로 (자체 서명 인증서 — 브라우저가 처음 한 번 경고)	HTTPS (self-signed certificate — the browser warns once)
+브라우저에서 열기	Open in browser
+정해 둠 — 웹에서 '관리자로 로그인'	Set — use 'Sign in as administrator' on the web
+정하지 않음 — 웹 관리가 꺼져 있습니다	Not set — web administration is off
+바꾸기…	Change…
+정하기…	Set…
+끄기	Turn off
+관리자 비밀번호	Administrator password
+웹 관리자 비밀번호 (8자 이상)	Web administrator password (8+ characters)
+관리자 비밀번호는 8자 이상이어야 합니다.	The administrator password must be at least 8 characters.
+웹 관리에서는 Windows 공유 · 자동 실행 · NowLink 를 바꿀 수 없습니다 (이 창에서, 관리자 권한 필요).	Windows sharing, autostart and NowLink can't be changed from the web (use this window; needs admin rights).
+웹 관리자 비밀번호를 정했습니다.	Web administrator password set.
+웹 관리를 껐습니다.	Web administration turned off.
+웹 (탐색기 · 관리)	Web (explorer · admin)
