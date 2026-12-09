@@ -91,6 +91,7 @@ tr.it:hover td{background:var(--hover)}tr.it.sel td{background:var(--sel)}
 .dirs div{padding:6px 10px;cursor:pointer;border-bottom:1px solid var(--line)}.dirs div:hover{background:var(--hover)}
 @media (max-width:760px){.side{display:none}.main{padding:16px}.grid2{grid-template-columns:1fr}.fl .c-m{display:none}.mobnav{display:flex!important}}
 .mobnav{display:none;gap:6px;overflow:auto;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel)}
+input[type=checkbox]{accent-color:var(--acc);width:16px;height:16px;cursor:pointer;vertical-align:middle;margin:0}
 </style>
 </head>
 <body>
@@ -205,13 +206,18 @@ function cycleTheme(){ theme = THEMES[(THEMES.indexOf(theme)+1)%3]; localStorage
 // ───── 도움 함수 ─────
 function $(id){ return document.getElementById(id); }
 function h(tag, attrs, ...kids){ const e = document.createElement(tag); if (attrs) for (const k in attrs){ const v = attrs[k]; if (k==="class") e.className=v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else if (k==="html") e.innerHTML=v; else if (v!==false && v!=null) e.setAttribute(k, v===true?"":v); } for (const k of kids.flat()) if (k!=null && k!==false) e.append(k.nodeType ? k : document.createTextNode(k)); return e; }
+// ───── 서버 오류 문구 → 화면 언어 ─────
+const ERRK = {"A shared folder itself cannot be changed":"공유 폴더 자체는 바꿀 수 없습니다","File is in use":"다른 프로그램이 쓰는 중인 파일입니다","Invalid character in name":"이름에 쓸 수 없는 글자","No shared folders":"보이는 폴더가 없습니다","Outside of the shared folders":"공유 폴더 밖입니다","Permission denied":"권한이 없습니다","Read-only folder":"읽기 전용 폴더입니다","Reserved name":"쓸 수 없는 이름","The root is read-only":"맨 위에는 만들 수 없습니다. 폴더를 먼저 여세요","Already exists":"이미 있습니다","Cannot move a directory to another drive":"폴더를 다른 드라이브로 옮길 수 없습니다","Is a directory":"폴더입니다","No such file":"없는 파일입니다","No such path":"없는 경로","Directory not empty":"폴더가 비어 있지 않습니다","wrong password":"아이디 또는 비밀번호가 맞지 않습니다","banned":"너무 많이 틀려 잠시 막혔습니다. 15분 뒤에 다시 하세요","exists":"같은 이름이 이미 있습니다","not found":"찾을 수 없습니다","admin only":"관리자만 할 수 있습니다","user only":"사용자 계정으로 로그인하세요","no admin password":"웹 관리가 꺼져 있습니다 (관리자 비밀번호 없음)","bad request":"잘못된 요청입니다","length required":"크기를 알 수 없습니다"};
+const ERRE = {"wrong password":"Wrong user name or password","banned":"Too many failed attempts. Try again in 15 minutes","exists":"An item with that name already exists","관리자 비밀번호는 8자 이상이어야 합니다.":"The admin password must be at least 8 characters.","보이는 폴더를 하나 이상 추가하세요.":"Add at least one visible folder.","비밀번호는 4자 이상이어야 합니다.":"The password must be at least 4 characters.","쓸 수 없는 폴더 이름":"Folder name not allowed","없는 폴더":"No such folder","이름은 영문 · 숫자 · . _ - 로 1~32자입니다.":"Names are 1–32 letters, digits, . _ or -.","지금 비밀번호가 맞지 않습니다.":"The current password is wrong.","없는 사용자":"No such user","이미 있는 사용자":"User already exists","no admin password":"Web admin is off (no admin password)"};
+function errText(m){ const M = LANG==="ko" ? ERRK : ERRE; if (M[m]) return M[m];
+  const i = m.indexOf(": "); if (i > 0 && M[m.slice(0,i)]) return M[m.slice(0,i)] + ": " + m.slice(i+2); return m; }
 async function api(path, body, method){
   const o = { method: method || (body!==undefined ? "POST" : "GET"), headers: {"X-SN":"1"}, credentials: "same-origin" };
   if (body !== undefined){ o.headers["Content-Type"] = "application/json"; o.body = JSON.stringify(body); }
   const r = await fetch("/api/" + path, o);
   let j = {}; try { j = await r.json(); } catch {}
   if (r.status === 401 && path !== "login") { showLogin(); throw new Error("login"); }
-  if (!r.ok || (j.ok === false && path !== "me")) { const e = new Error(j.err || r.statusText); e.status = r.status; throw e; }
+  if (!r.ok || (j.ok === false && path !== "me")) { const e = new Error(errText(j.err || r.statusText)); e.status = r.status; throw e; }
   return j;
 }
 function size(n){ if (n==null) return ""; const u=["B","KB","MB","GB","TB"]; let i=0; while (n>=1024 && i<4){ n/=1024; i++; } return (i?n.toFixed(n<10?2:n<100?1:0):n)+" "+u[i]; }
