@@ -60,7 +60,7 @@ ClientNow sites import nowlink.json · ClientNow sites has-local
 |---|---|---|
 | 관리자 권한 | O | X |
 | 자동 실행 | O (로그온할 때 알림 영역) | X |
-| LauncherNow 실행 버튼 | X (서버) | O |
+| LauncherNow 실행 버튼 | O | O |
 | LauncherNow 관리 · 업데이트 | O · O | O · O |
 | 앱 자체 자동 업데이트 | O | O |
 | 추가 테마 · 클로드 에디션 | X · X | O · X |
