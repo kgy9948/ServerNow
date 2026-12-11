@@ -15,7 +15,7 @@
     <ApplicationIcon>app.ico</ApplicationIcon>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>
-    <Version>1.2.1</Version>
+    <Version>1.2.2</Version>
     <Product>ClientNow</Product>
     <Company>NAMU.LABS</Company>
     <AssemblyTitle>ClientNow</AssemblyTitle>
@@ -44,4 +44,5 @@
     <EmbeddedResource Include="src\Kit\kit.i18n_en.tsv" LogicalName="kit.i18n_en.tsv" />
     <EmbeddedResource Include="icons\*.png" LogicalName="icon.%(Filename).png" />
   </ItemGroup>
+  <ItemGroup><Reference Include="System.IO.Compression" /></ItemGroup>
 </Project>
